@@ -1,5 +1,6 @@
 import os
 import uuid
+from datetime import timedelta
 from pathlib import Path
 from werkzeug.utils import secure_filename
 from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify, current_app
@@ -21,6 +22,31 @@ def allowed_file(filename):
     return "." in filename and filename.rsplit(".", 1)[1].lower() in {"log", "txt", "csv"}
 
 
+def get_failed_logins_around(parsed_records, window_seconds):
+    """Finds failed logins already saved in the database that belong to the same attack.
+
+    Looks at the IPs with failed logins in the new file, and fetches all of their failed
+    logins from (earliest new time - window) to (latest new time + window).
+    The new file's own records are already saved, so they are included too.
+    This way an attack split across two uploaded files is still detected.
+    """
+    new_failures = [r for r in parsed_records if r.get("event_type") == "LOGIN_FAILED"]
+    if not new_failures:
+        return []
+
+    window = timedelta(seconds=int(window_seconds))
+    # SQLite stores dates without a timezone, so compare without one
+    times = [r["timestamp"].replace(tzinfo=None) for r in new_failures]
+    ips = {r["source_ip"] for r in new_failures}
+
+    return Log.query.filter(
+        Log.event_type == "LOGIN_FAILED",
+        Log.source_ip.in_(ips),
+        Log.timestamp >= min(times) - window,
+        Log.timestamp <= max(times) + window,
+    ).all()
+
+
 def run_threat_detection_pipeline(parsed_records, user_name="Admin"):
     """Runs all rule-based and ML detectors on the newly parsed log records."""
     all_detections = []
@@ -36,7 +62,8 @@ def run_threat_detection_pipeline(parsed_records, user_name="Admin"):
             time_window_seconds=fl_rule.time_window,
             severity=fl_rule.severity,
         )
-        all_detections.extend(fl_detector.analyze(parsed_records))
+        # Uses the database (not only the new file) so attacks split across uploads are caught
+        all_detections.extend(fl_detector.analyze(get_failed_logins_around(parsed_records, fl_rule.time_window)))
 
     # 3. IP Analyzer (Blacklist)
     ip_rule = rules.get("SUSPICIOUS_IP")

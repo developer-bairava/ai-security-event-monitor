@@ -31,10 +31,10 @@ def seed_database():
             "rule_name": "Brute Force Login Detection",
             "rule_type": "FAILED_LOGIN",
             "threshold": 5.0,
-            "time_window": 60,
+            "time_window": 600,
             "severity": "HIGH",
             "is_enabled": True,
-            "description": "Flags IPs with 5 or more failed login attempts within 60 seconds",
+            "description": "Flags IPs with 5 or more failed login attempts within 10 minutes (600 s), like Fail2ban's default (SSH, Windows and web logins)",
         },
         {
             "rule_name": "Blacklisted IP Activity",
