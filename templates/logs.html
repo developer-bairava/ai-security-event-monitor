@@ -99,6 +99,8 @@
                   <span class="badge badge-critical">LOGIN_FAILED</span>
                 {% elif log.event_type == 'ACCESS_DENIED' %}
                   <span class="badge badge-high">ACCESS_DENIED</span>
+                {% elif log.event_type == 'INVALID_USER' %}
+                  <span class="badge badge-high">INVALID_USER</span>
                 {% elif log.event_type == 'SUSPICIOUS_ACTIVITY' %}
                   <span class="badge badge-critical">SUSPICIOUS</span>
                 {% else %}

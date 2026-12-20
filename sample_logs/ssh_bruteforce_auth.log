@@ -1,0 +1,42 @@
+# [SIMULATED DATASET] Linux SSH auth.log for testing the AI-Assisted Security Event Monitoring system.
+# IPs 203.0.113.x / 198.51.100.x / 192.0.2.x are reserved documentation addresses (not real hosts).
+Dec 18 08:58:10 webserver01 sshd[3101]: Accepted publickey for alice from 10.0.0.15 port 51522 ssh2: RSA SHA256:q1w2e3r4t5y6u7i8o9p0
+Dec 18 08:58:11 webserver01 sshd[3102]: pam_unix(sshd:session): session opened for user alice by (uid=0)
+Dec 18 09:10:10 webserver01 sshd[3103]: Failed password for bob from 10.0.0.22 port 50110 ssh2
+Dec 18 09:10:19 webserver01 sshd[3104]: Accepted password for bob from 10.0.0.22 port 50110 ssh2
+Dec 18 09:10:20 webserver01 sshd[3105]: pam_unix(sshd:session): session opened for user bob by (uid=0)
+Dec 18 09:15:02 webserver01 sshd[3106]: Failed password for root from 203.0.113.45 port 40100 ssh2
+Dec 18 09:15:08 webserver01 sshd[3107]: Failed password for root from 203.0.113.45 port 40107 ssh2
+Dec 18 09:15:14 webserver01 sshd[3108]: Failed password for root from 203.0.113.45 port 40114 ssh2
+Dec 18 09:15:20 webserver01 sshd[3109]: Failed password for root from 203.0.113.45 port 40121 ssh2
+Dec 18 09:15:26 webserver01 sshd[3110]: Failed password for root from 203.0.113.45 port 40128 ssh2
+Dec 18 09:15:32 webserver01 sshd[3111]: Failed password for root from 203.0.113.45 port 40135 ssh2
+Dec 18 09:15:38 webserver01 sshd[3112]: Failed password for root from 203.0.113.45 port 40142 ssh2
+Dec 18 09:15:44 webserver01 sshd[3113]: Failed password for root from 203.0.113.45 port 40149 ssh2
+Dec 18 09:15:50 webserver01 sshd[3114]: Failed password for root from 203.0.113.45 port 40156 ssh2
+Dec 18 09:15:56 webserver01 sshd[3115]: Failed password for root from 203.0.113.45 port 40163 ssh2
+Dec 18 09:16:02 webserver01 sshd[3116]: message repeated 3 times: [ Failed password for root from 203.0.113.45 port 40180 ssh2]
+Dec 18 09:16:22 webserver01 sshd[3117]: Invalid user admin from 203.0.113.45
+Dec 18 09:16:24 webserver01 sshd[3118]: Failed password for invalid user admin from 203.0.113.45 port 40305 ssh2
+Dec 18 09:16:29 webserver01 sshd[3119]: Invalid user test from 203.0.113.45
+Dec 18 09:16:31 webserver01 sshd[3120]: Failed password for invalid user test from 203.0.113.45 port 40304 ssh2
+Dec 18 09:16:36 webserver01 sshd[3121]: Invalid user oracle from 203.0.113.45
+Dec 18 09:16:38 webserver01 sshd[3122]: Failed password for invalid user oracle from 203.0.113.45 port 40306 ssh2
+Dec 18 09:16:43 webserver01 sshd[3123]: Invalid user ubuntu from 203.0.113.45
+Dec 18 09:16:45 webserver01 sshd[3124]: Failed password for invalid user ubuntu from 203.0.113.45 port 40306 ssh2
+Dec 18 09:16:50 webserver01 sshd[3125]: Received disconnect from 203.0.113.45 port 40311:11: Bye Bye [preauth]
+Dec 18 09:16:51 webserver01 sshd[3126]: Connection closed by 203.0.113.45 port 40312 [preauth]
+Dec 18 10:00:00 webserver01 sshd[3127]: Failed password for admin from 198.51.100.23 port 52000 ssh2
+Dec 18 10:13:00 webserver01 sshd[3128]: Failed password for admin from 198.51.100.23 port 52001 ssh2
+Dec 18 10:26:00 webserver01 sshd[3129]: Failed password for admin from 198.51.100.23 port 52002 ssh2
+Dec 18 10:39:00 webserver01 sshd[3130]: Failed password for admin from 198.51.100.23 port 52003 ssh2
+Dec 18 11:20:40 webserver01 sshd[3131]: Failed password for deploy from 192.0.2.77 port 60200 ssh2
+Dec 18 11:20:55 webserver01 sshd[3132]: Failed password for deploy from 192.0.2.77 port 60201 ssh2
+Dec 18 11:21:10 webserver01 sshd[3133]: Failed password for deploy from 192.0.2.77 port 60202 ssh2
+Dec 18 11:21:25 webserver01 sshd[3134]: Failed password for deploy from 192.0.2.77 port 60203 ssh2
+Dec 18 11:21:40 webserver01 sshd[3135]: Failed password for deploy from 192.0.2.77 port 60204 ssh2
+Dec 18 11:21:55 webserver01 sshd[3136]: Failed password for deploy from 192.0.2.77 port 60205 ssh2
+Dec 18 11:22:10 webserver01 sshd[3137]: Accepted password for deploy from 192.0.2.77 port 60210 ssh2
+Dec 18 11:22:11 webserver01 sshd[3138]: pam_unix(sshd:session): session opened for user deploy by (uid=0)
+Dec 18 17:45:05 webserver01 sshd[3139]: Accepted publickey for alice from 10.0.0.15 port 51990 ssh2: RSA SHA256:q1w2e3r4t5y6u7i8o9p0
+Dec 18 18:15:05 webserver01 sshd[3140]: Received disconnect from 10.0.0.15 port 51990:11: disconnected by user

@@ -5,14 +5,14 @@
 **Last updated:** 2026-12-20
 
 ## Overall progress
-`████░░░░░░` **38%** (30/80 tasks)
+`█████░░░░░` **53%** (42/80 tasks)
 
 ## Sprints
 | # | Sprint | Tasks done | Progress | Status |
 |---|---|---|---|---|
 | 0 | [[Sprint 0 - Setup and Baseline/_Sprint 0 - Setup and Baseline\|Sprint 0 - Setup and Baseline]] | 17/17 | `██████████` 100% | Done |
 | 1 | [[Sprint 1 - Admin Login and Rebrand/_Sprint 1 - Admin Login and Rebrand\|Sprint 1 - Admin Login and Rebrand]] | 13/13 | `██████████` 100% | Done |
-| 2 | [[Sprint 2 - Log Parsing/_Sprint 2 - Log Parsing\|Sprint 2 - Log Parsing]] | 0/12 | `░░░░░░░░░░` 0% | Not started |
+| 2 | [[Sprint 2 - Log Parsing/_Sprint 2 - Log Parsing\|Sprint 2 - Log Parsing]] | 12/12 | `██████████` 100% | Done |
 | 3 | [[Sprint 3 - Detection and Alerts/_Sprint 3 - Detection and Alerts\|Sprint 3 - Detection and Alerts]] | 0/8 | `░░░░░░░░░░` 0% | Not started |
 | 4 | [[Sprint 4 - AI Anomaly Detection (Stage 2)/_Sprint 4 - AI Anomaly Detection (Stage 2)\|Sprint 4 - AI Anomaly Detection (Stage 2)]] | 0/9 | `░░░░░░░░░░` 0% | Not started |
 | 5 | [[Sprint 5 - Dashboard, Offline and Polish/_Sprint 5 - Dashboard, Offline and Polish\|Sprint 5 - Dashboard, Offline and Polish]] | 0/11 | `░░░░░░░░░░` 0% | Not started |

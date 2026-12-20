@@ -2,7 +2,7 @@ import re
 import csv
 import io
 import ipaddress
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 
 # Regex for Apache / Nginx Common and Combined Log Formats
@@ -18,6 +18,38 @@ CUSTOM_LOG_REGEX = re.compile(
 )
 
 
+# ---------------------------------------------------------------------------
+# Linux SSH logs (/var/log/auth.log or /var/log/secure)
+# Example: Dec 10 06:55:46 LabSZ sshd[24200]: Failed password for root from 173.234.31.186 port 38926 ssh2
+# ---------------------------------------------------------------------------
+SSH_LINE_REGEX = re.compile(
+    r"^(?P<time>[A-Z][a-z]{2}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}|\d{4}-\d{2}-\d{2}T\S+)"  # date
+    r"\s+(?P<host>\S+)\s+sshd(?:\[\d+\])?:\s+(?P<msg>.*)$"                          # host, sshd[pid]: message
+)
+# "message repeated 3 times: [ Failed password for root from 1.2.3.4 port 22 ssh2]"
+SSH_REPEATED_REGEX = re.compile(r"^message repeated (?P<count>\d+) times: \[\s*(?P<msg>.*?)\s*\]$")
+# The three SSH messages we turn into security events
+SSH_FAILED_REGEX = re.compile(
+    r"^Failed (?P<method>\S+) for (?:invalid user )?(?P<user>.*?) from (?P<ip>\S+) port \d+"
+)
+SSH_INVALID_USER_REGEX = re.compile(r"^Invalid user (?P<user>.*?) from (?P<ip>\S+)")
+SSH_ACCEPTED_REGEX = re.compile(r"^Accepted (?P<method>\S+) for (?P<user>\S+) from (?P<ip>\S+) port \d+")
+
+# ---------------------------------------------------------------------------
+# Windows Security log, exported as CSV
+#   4624 = "An account was successfully logged on"
+#   4625 = "An account failed to log on"
+# ---------------------------------------------------------------------------
+WINDOWS_EVENT_TYPES = {
+    "4624": ("LOGIN_SUCCESS", "Logon success"),
+    "4625": ("LOGIN_FAILED", "Logon failed"),
+}
+# Used to read values out of the long "Message" text of an Event Viewer export
+WIN_ACCOUNT_NAME_REGEX = re.compile(r"(?<!Network )Account Name:\s*(\S+)")
+WIN_SOURCE_IP_REGEX = re.compile(r"Source Network Address:\s*(\S+)")
+WIN_LOGON_TYPE_REGEX = re.compile(r"Logon Type:\s*(\d+)")
+
+
 def is_valid_ip(ip_str):
     """Validates IPv4 or IPv6 address using Python's ipaddress module."""
     if not ip_str or ip_str == "-":
@@ -29,48 +61,69 @@ def is_valid_ip(ip_str):
         return False
 
 
-def parse_timestamp(time_str):
-    """Tries parsing timestamps in common formats."""
-    if not time_str or time_str == "-":
-        return datetime.now(timezone.utc)
+# Date formats we can read (tried in this order)
+TIMESTAMP_FORMATS = [
+    "%d/%b/%Y:%H:%M:%S %z",       # Apache/Nginx standard
+    "%d/%b/%Y:%H:%M:%S",          # Apache/Nginx without tz
+    "%Y-%m-%d %H:%M:%S",          # ISO-like
+    "%Y-%m-%d %H:%M:%S.%f",       # ISO-like with ms
+    "%Y-%m-%dT%H:%M:%S",          # ISO-T
+    "%Y-%m-%dT%H:%M:%S.%f",       # ISO-T with ms
+    "%Y-%m-%dT%H:%M:%SZ",         # ISO-T Zulu
+    "%Y-%m-%dT%H:%M:%S%z",        # ISO-T with offset (also rsyslog high-precision)
+    "%Y-%m-%dT%H:%M:%S.%f%z",     # ISO-T with ms and offset
+    "%Y/%m/%d %H:%M:%S",          # Slash date
+    "%m/%d/%Y %I:%M:%S %p",       # Windows Event Viewer (US), e.g. 12/20/2026 10:15:32 AM
+    "%d-%m-%Y %H:%M:%S",          # Windows Event Viewer (India), e.g. 20-12-2026 10:15:32
+]
 
-    time_str = time_str.strip()
+# Syslog / SSH auth.log dates have NO year, e.g. "Dec 10 06:55:46"
+SYSLOG_DATE_REGEX = re.compile(r"^(?P<mon>[A-Z][a-z]{2})\s+(?P<day>\d{1,2})\s+(?P<time>\d{2}:\d{2}:\d{2})$")
 
-    # Formats to try
-    formats = [
-        "%d/%b/%Y:%H:%M:%S %z",       # Apache/Nginx standard
-        "%d/%b/%Y:%H:%M:%S",          # Apache/Nginx without tz
-        "%Y-%m-%d %H:%M:%S",          # ISO-like
-        "%Y-%m-%d %H:%M:%S.%f",       # ISO-like with ms
-        "%Y-%m-%dT%H:%M:%S",          # ISO-T
-        "%Y-%m-%dT%H:%M:%S.%f",       # ISO-T with ms
-        "%Y-%m-%dT%H:%M:%SZ",         # ISO-T Zulu
-        "%Y-%m-%dT%H:%M:%S%z",        # ISO-T with offset
-        "%Y/%m/%d %H:%M:%S",          # Slash date
-        "%b %d %H:%M:%S",             # Syslog style
-    ]
 
-    for fmt in formats:
+def parse_syslog_timestamp(time_str, now=None):
+    """Reads a syslog date like "Dec 10 06:55:46" and adds the missing year.
+
+    We use the current year. If that puts the date in the future
+    (e.g. a "Dec 31" line read on 1 January), it must be from last year.
+    """
+    match = SYSLOG_DATE_REGEX.match(time_str.strip())
+    if not match:
+        return None
+    now = now or datetime.now(timezone.utc)
+    text = f"{match['mon']} {int(match['day'])} {match['time']}"
+    for year in (now.year, now.year - 1):
         try:
-            dt = datetime.strptime(time_str, fmt)
-            if dt.tzinfo is None:
-                dt = dt.replace(tzinfo=timezone.utc)
-            return dt
-        except ValueError:
+            dt = datetime.strptime(f"{year} {text}", "%Y %b %d %H:%M:%S").replace(tzinfo=timezone.utc)
+        except ValueError:          # e.g. "Feb 29" in a non-leap year
             continue
+        if dt <= now + timedelta(days=1):
+            return dt
+    return None
 
-    # Fallback: remove brackets or quotes
-    cleaned = time_str.strip("[]'\"")
-    for fmt in formats:
+
+def parse_timestamp(time_str):
+    """Reads a date/time string in any of the known formats.
+
+    Returns a timezone-aware datetime, or None if the date cannot be read.
+    (Returning None lets the parser mark the line as invalid, instead of
+    silently using the current time, which would give wrong results.)
+    """
+    if not time_str or time_str.strip() in ("", "-"):
+        return None
+
+    cleaned = time_str.strip().strip("[]'\"")
+
+    for fmt in TIMESTAMP_FORMATS:
         try:
             dt = datetime.strptime(cleaned, fmt)
-            if dt.tzinfo is None:
-                dt = dt.replace(tzinfo=timezone.utc)
-            return dt
         except ValueError:
             continue
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt
 
-    return datetime.now(timezone.utc)
+    return parse_syslog_timestamp(cleaned)
 
 
 def categorize_event(http_method, resource, status_code, event_hint, raw_message):
@@ -148,6 +201,9 @@ class LogParser:
 
                 time_val = find_field(row, ["timestamp", "time", "datetime", "date"])
                 dt = parse_timestamp(time_val)
+                if dt is None:
+                    errors.append(f"Line {line_num}: Unreadable date '{time_val}'")
+                    continue
 
                 user = find_field(row, ["username", "user", "account", "login"])
                 if user == "-":
@@ -194,6 +250,8 @@ class LogParser:
             return None
 
         dt = parse_timestamp(data.get("time"))
+        if dt is None:
+            return None
         user = data.get("user")
         if user == "-":
             user = None
@@ -238,6 +296,8 @@ class LogParser:
             if ip_idx != -1:
                 ip = parts[ip_idx].strip('"\' ')
                 dt = parse_timestamp(parts[0] if ip_idx > 0 else "")
+                if dt is None:
+                    return None
                 
                 # Check for remaining parts
                 user = None
@@ -283,8 +343,8 @@ class LogParser:
         if match:
             data = match.groupdict()
             ip = data.get("ip")
-            if is_valid_ip(ip):
-                dt = parse_timestamp(data.get("time"))
+            dt = parse_timestamp(data.get("time"))
+            if is_valid_ip(ip) and dt is not None:
                 user = data.get("user") or data.get("user_raw")
                 if user == "-":
                     user = None
@@ -310,9 +370,159 @@ class LogParser:
 
         return None
 
+    @staticmethod
+    def parse_ssh_line(line):
+        """Parses one line of a Linux SSH log (auth.log).
+
+        Returns:
+          None  -> this is not an sshd line (let another parser try it)
+          []    -> an sshd line we do not need (e.g. "Connection closed"), skip it
+          [...] -> a list of event records (normally 1; more for "message repeated N times")
+        """
+        match = SSH_LINE_REGEX.match(line.strip())
+        if not match:
+            return None
+
+        dt = parse_timestamp(match["time"])
+        if dt is None:
+            return None
+
+        message = match["msg"]
+        repeat_count = 1
+        repeated = SSH_REPEATED_REGEX.match(message)
+        if repeated:
+            repeat_count = int(repeated["count"])
+            message = repeated["msg"]
+
+        if m := SSH_FAILED_REGEX.match(message):
+            event_type = "LOGIN_FAILED"
+        elif m := SSH_ACCEPTED_REGEX.match(message):
+            event_type = "LOGIN_SUCCESS"
+        elif m := SSH_INVALID_USER_REGEX.match(message):
+            # Someone tried a username that does not exist. sshd logs a
+            # "Failed password ..." line for the same try, so we do not count
+            # this one as a failed login (that would count every try twice).
+            event_type = "INVALID_USER"
+        else:
+            return []
+
+        ip = m["ip"]
+        if not is_valid_ip(ip):
+            return []
+
+        record = {
+            "timestamp": dt,
+            "source_ip": ip,
+            "username": m["user"].strip() or None,
+            "http_method": None,
+            "requested_resource": None,
+            "status_code": None,
+            "event_type": event_type,
+            "event_category": "AUTHENTICATION",
+            "user_agent": None,
+            "raw_message": line.strip(),
+            "parsing_status": "SUCCESS",
+        }
+        return [dict(record) for _ in range(repeat_count)]
+
+    @staticmethod
+    def is_windows_csv(header_line):
+        """True if the CSV header looks like a Windows Security log export."""
+        header = header_line.lower().replace('"', "")
+        columns = [c.strip() for c in header.split(",")]
+        has_event_id = any(c in ("event id", "eventid", "id") for c in columns)
+        has_windows_field = any(
+            c in ("targetusername", "ipaddress", "timecreated", "keywords", "task category")
+            for c in columns
+        )
+        return has_event_id and has_windows_field
+
+    @staticmethod
+    def parse_windows_csv(content_str):
+        """Parses a Windows Security log CSV. Keeps only events 4624 and 4625.
+
+        Works with two kinds of export:
+          1. PowerShell (see docs): TimeCreated, EventID, TargetUserName, IpAddress, LogonType
+          2. Event Viewer "Save as CSV": Keywords, Date and Time, Source, Event ID,
+             Task Category, then the full message text (no column name)
+        Returns (records, errors, total_rows).
+        """
+        records, errors = [], []
+        reader = csv.DictReader(io.StringIO(content_str))
+        total_rows = 0
+
+        for row_num, row in enumerate(reader, start=2):
+            total_rows += 1
+            # Lower-case column names; the unnamed message column is stored under None
+            fields = {(k or "").strip().lower(): v for k, v in row.items()}
+            extra = fields.pop("", None)
+            message = fields.get("message") or (" ".join(extra) if isinstance(extra, list) else "") or ""
+
+            def get(*names):
+                for name in names:
+                    value = fields.get(name)
+                    if isinstance(value, str) and value.strip():
+                        return value.strip()
+                return None
+
+            event_id = get("eventid", "event id", "id")
+            if event_id not in WINDOWS_EVENT_TYPES:
+                continue  # not a logon event, skip it
+
+            time_val = get("timecreated", "date and time", "timestamp", "time")
+            dt = parse_timestamp(time_val)
+            if dt is None:
+                errors.append(f"Row {row_num}: Unreadable date '{time_val}'")
+                continue
+
+            # Username: from its own column, or from the message text
+            user = get("targetusername", "account name", "account", "username")
+            if not user:
+                names = [n for n in WIN_ACCOUNT_NAME_REGEX.findall(message) if n != "-"]
+                user = names[-1] if names else None
+
+            ip = get("ipaddress", "source network address", "source_ip", "ip")
+            if not ip and (m := WIN_SOURCE_IP_REGEX.search(message)):
+                ip = m.group(1)
+            if not ip or not is_valid_ip(ip):
+                continue  # local logon with no network address, skip it
+
+            logon_type = get("logontype", "logon type")
+            if not logon_type and (m := WIN_LOGON_TYPE_REGEX.search(message)):
+                logon_type = m.group(1)
+
+            event_type, label = WINDOWS_EVENT_TYPES[event_id]
+            raw = f"Windows Event {event_id}: {label} for {user or '-'} from {ip}"
+            if logon_type:
+                raw += f" (logon type {logon_type})"
+
+            records.append({
+                "timestamp": dt,
+                "source_ip": ip,
+                "username": user,
+                "http_method": None,
+                "requested_resource": None,
+                "status_code": None,
+                "event_type": event_type,
+                "event_category": "AUTHENTICATION",
+                "user_agent": None,
+                "raw_message": raw,
+                "parsing_status": "SUCCESS",
+            })
+
+        return records, errors, total_rows
+
     @classmethod
     def parse_file_content(cls, content_str, filename=""):
-        """Main parsing entrypoint: autodetects CSV vs standard line-by-line log format."""
+        """Main entry point. Detects the file type and parses it.
+
+        Returns (records, errors, total, parsed, invalid):
+          total   = lines (or CSV rows) in the file
+          parsed  = lines that became security events
+          invalid = lines we could not read
+          (total - parsed - invalid = lines we read but skipped on purpose,
+           e.g. comments, "Connection closed" SSH lines, Windows events other than 4624/4625)
+        """
         if not content_str or not content_str.strip():
             return [], ["Empty log file"], 0, 0, 0
 
@@ -321,8 +531,15 @@ class LogParser:
         records = []
         errors = []
 
-        # Check if CSV by header and extension
         first_line = lines[0].lower()
+
+        # 1. Windows Security log CSV
+        if cls.is_windows_csv(first_line):
+            win_records, win_errors, total_rows = cls.parse_windows_csv(content_str)
+            parsed_count = len(win_records)
+            return win_records, win_errors, total_rows, parsed_count, len(win_errors)
+
+        # 2. Structured CSV (our own column names)
         if filename.endswith(".csv") or ("source_ip" in first_line or "timestamp" in first_line and "," in first_line):
             csv_records, csv_errors = cls.parse_csv(content_str)
             # data rows count is total_lines minus header
@@ -331,23 +548,25 @@ class LogParser:
             invalid_count = max(0, csv_total - parsed_count)
             return csv_records, csv_errors, csv_total, parsed_count, invalid_count
 
-        # Fallback to line-by-line parsing
+        # 3. Line-by-line: SSH, Apache/Nginx, or custom comma format
+        parsed_lines = 0
         for idx, line in enumerate(lines, start=1):
             line_str = line.strip()
             if not line_str or line_str.startswith("#"):
                 continue
 
-            # 1. Try Apache / Nginx
-            record = cls.parse_web_log_line(line_str)
-            if not record:
-                # 2. Try Custom comma/token format
-                record = cls.parse_custom_log_line(line_str)
+            ssh_records = cls.parse_ssh_line(line_str)
+            if ssh_records is not None:
+                records.extend(ssh_records)
+                if ssh_records:
+                    parsed_lines += 1
+                continue
 
+            record = cls.parse_web_log_line(line_str) or cls.parse_custom_log_line(line_str)
             if record:
                 records.append(record)
+                parsed_lines += 1
             else:
                 errors.append(f"Line {idx}: Unrecognized or malformed log format: '{line_str[:80]}...'")
 
-        parsed_lines = len(records)
-        invalid_lines = total_lines - parsed_lines
-        return records, errors, total_lines, parsed_lines, invalid_lines
+        return records, errors, total_lines, parsed_lines, len(errors)

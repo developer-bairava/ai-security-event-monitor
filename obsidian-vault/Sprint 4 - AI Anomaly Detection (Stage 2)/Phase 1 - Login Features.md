@@ -17,4 +17,7 @@ Features that describe login behaviour per IP.
 Feature table built from SSH sample looks sensible.
 
 ## Notes
-- 
+- 2026-12-20 finding (from Sprint 2 live test): the current model is trained on WEB traffic features, so with SSH/Windows data it flags almost every IP as ML_ANOMALY.
+  - This includes normal users like 10.0.0.22 and 10.0.0.32, so these are false alarms.
+  - It also creates several ML_ANOMALY incidents for the same IP (one per 5-minute window).
+  - This is why the login-based features in this phase are needed.
