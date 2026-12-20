@@ -1,4 +1,5 @@
 import os
+import secrets
 from database.db import db
 from database.models import User, DetectionRule, BlockedIP, AuditLog
 
@@ -7,9 +8,15 @@ def seed_database():
     """Seeds the database with admin user, default detection rules, and sample blocked IPs."""
     # 1. Admin User
     admin_username = os.environ.get("ADMIN_USERNAME", "admin")
-    admin_password = os.environ.get("ADMIN_PASSWORD", "admin")
     admin = User.query.filter_by(username=admin_username).first()
     if not admin:
+        # The password comes from .env. If it is missing, make a random one
+        # and print it once, so there is never a weak default like "admin".
+        admin_password = os.environ.get("ADMIN_PASSWORD")
+        if not admin_password:
+            admin_password = secrets.token_urlsafe(9)
+            print(f"[!] ADMIN_PASSWORD not set in .env. Generated password for "
+                  f"'{admin_username}': {admin_password}  (change it in Settings)")
         admin = User(
             username=admin_username,
             role="Administrator",

@@ -61,7 +61,7 @@ def test_generate_csv_report(app, tmp_path):
         content = ReportGenerator.generate_csv(metrics, output_path=csv_path)
 
         assert csv_path.exists()
-        assert "CYBERSECURITY SOC MONITORING REPORT" in content
+        assert "THREAT DETECTION SYSTEM - REPORT" in content
         assert "Brute force test incident" in content
 
 

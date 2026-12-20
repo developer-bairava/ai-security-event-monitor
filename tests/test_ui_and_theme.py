@@ -30,7 +30,10 @@ def app():
 
 @pytest.fixture
 def client(app):
-    return app.test_client()
+    """A test browser that is already logged in as admin."""
+    client = app.test_client()
+    client.post("/login", data={"username": "admin", "password": "admin"})
+    return client
 
 
 def test_theme_switcher_rendered_in_navbar(client):
@@ -49,18 +52,17 @@ def test_anti_flash_script_present(client):
     res = client.get("/")
     assert res.status_code == 200
     html = res.data.decode("utf-8")
-    assert "aegis_theme" in html
+    assert "secmon_theme" in html
     assert "setAttribute" in html
 
 
-def test_no_login_or_logout_buttons_in_ui(client):
-    """Verify that no login or logout buttons exist in the navigation or user flow."""
+def test_logout_link_shown_when_logged_in(client):
+    """Verify that the top bar shows a Log out link after logging in."""
     res = client.get("/")
     assert res.status_code == 200
     html = res.data.decode("utf-8")
-    assert "/logout" not in html
-    assert 'type="password"' not in html
-    assert "Please authenticate" not in html
+    assert "/logout" in html
+    assert "Log out" in html
 
 
 def test_sidebar_toggle_and_backdrop_present(client):
@@ -101,10 +103,10 @@ def test_css_variables_contain_dark_and_light_themes(client):
     assert "--border-color" in css
 
 
-def test_all_pages_render_without_auth_prompt(client):
-    """Verify every main page renders without redirects to login."""
+def test_all_pages_render_after_login(client):
+    """Verify every main page renders for a logged-in admin."""
     pages = [
-        ("/", b"Aegis SOC"),
+        ("/", b"AI Security Monitor"),
         ("/dashboard", b"Security Operations Center Dashboard"),
         ("/upload", b"Log Ingestion & File Upload"),
         ("/logs", b"Security Log Explorer"),

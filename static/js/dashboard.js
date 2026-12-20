@@ -1,5 +1,5 @@
 /**
- * Aegis SOC - Dashboard Chart.js & Metrics Controller
+ * AI Security Monitor - Dashboard Chart.js & Metrics Controller
  * Fully theme-adaptive: live updates on dark/light mode toggle
  */
 

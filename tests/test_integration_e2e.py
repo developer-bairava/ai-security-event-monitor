@@ -10,7 +10,10 @@ from modules.ml_detector import MLAnomalyDetector
 
 
 @pytest.fixture
-def e2e_app(tmp_path):
+def e2e_app(tmp_path, monkeypatch):
+    # Known admin login for the tests (ignores whatever is in the real .env file)
+    monkeypatch.setenv("ADMIN_USERNAME", "admin")
+    monkeypatch.setenv("ADMIN_PASSWORD", "admin")
     # Create isolated test environment with temporary filesystem & sqlite database
     test_db = tmp_path / "e2e_test.db"
     app = create_app("testing")
@@ -216,4 +219,4 @@ def test_e2e_workflow_reports_pdf_and_csv(auth_client, e2e_app):
     res_dl_csv = auth_client.get(f"/reports/download/{csv_id}")
     assert res_dl_csv.status_code == 200
     assert "text/csv" in res_dl_csv.mimetype
-    assert b"CYBERSECURITY SOC MONITORING REPORT" in res_dl_csv.data
+    assert b"THREAT DETECTION SYSTEM - REPORT" in res_dl_csv.data

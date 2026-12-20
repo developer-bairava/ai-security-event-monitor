@@ -1,5 +1,5 @@
 /**
- * Aegis SOC - Main Application Controller
+ * AI Security Monitor - Main Application Controller
  * Handles Theme Switching (Dark/Light), Sidebar Responsive Collapse/Drawer, and Alerts Polling
  */
 
@@ -7,7 +7,7 @@
   "use strict";
 
   // 1. Theme Management
-  const THEME_STORAGE_KEY = "aegis_theme";
+  const THEME_STORAGE_KEY = "secmon_theme";
 
   function getSavedTheme() {
     return localStorage.getItem(THEME_STORAGE_KEY) || "dark";
@@ -59,7 +59,7 @@
 
     // Restore desktop collapsed preference
     const isDesktop = window.innerWidth >= 992;
-    if (isDesktop && localStorage.getItem("aegis_sidebar_collapsed") === "true") {
+    if (isDesktop && localStorage.getItem("secmon_sidebar_collapsed") === "true") {
       document.body.classList.add("sidebar-collapsed");
     }
 
@@ -70,7 +70,7 @@
           // Desktop: toggle mini-collapsed sidebar
           document.body.classList.toggle("sidebar-collapsed");
           const isCollapsed = document.body.classList.contains("sidebar-collapsed");
-          localStorage.setItem("aegis_sidebar_collapsed", isCollapsed ? "true" : "false");
+          localStorage.setItem("secmon_sidebar_collapsed", isCollapsed ? "true" : "false");
         } else {
           // Mobile: toggle slideout drawer and backdrop
           sidebar.classList.toggle("show");

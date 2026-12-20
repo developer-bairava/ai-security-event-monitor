@@ -1,3 +1,4 @@
+import platform
 from flask import Blueprint, render_template, request, redirect, url_for, flash, current_app
 from flask_login import current_user
 from database.db import db
@@ -56,7 +57,7 @@ def settings_view():
     model_exists = model_path.exists() if model_path else False
     
     system_stats = {
-        "python_version": "3.14 (Verified)",
+        "python_version": platform.python_version(),
         "database": "SQLite 3 (instance/cybersecurity.db)",
         "ml_status": "Trained & Loaded" if model_exists else "Not Trained",
         "total_rules": DetectionRule.query.count(),
@@ -71,17 +72,15 @@ def change_password():
     new_pw = request.form.get("new_password", "")
     confirm_pw = request.form.get("confirm_password", "")
 
-    # Target user is active current user or primary admin
-    target_user = User.query.filter_by(username=getattr(current_user, 'username', 'admin')).first()
-    if not target_user:
-        target_user = User.query.first()
+    # Change the password of the user who is logged in
+    target_user = current_user
 
-    if not target_user or not target_user.check_password(current_pw):
+    if not target_user.check_password(current_pw):
         flash("Current password is incorrect.", "danger")
         return redirect(url_for("settings.settings_view"))
 
-    if len(new_pw) < 6:
-        flash("New password must be at least 6 characters.", "danger")
+    if len(new_pw) < 8:
+        flash("New password must be at least 8 characters.", "danger")
         return redirect(url_for("settings.settings_view"))
 
     if new_pw != confirm_pw:

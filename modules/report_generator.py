@@ -16,6 +16,7 @@ from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 
 from database.db import db
 from database.models import Log, Incident, BlockedIP, ReportHistory
+from config import Config
 
 
 class ReportGenerator:
@@ -96,7 +97,7 @@ class ReportGenerator:
         output = io.StringIO()
         writer = csv.writer(output)
 
-        writer.writerow(["CYBERSECURITY SOC MONITORING REPORT"])
+        writer.writerow([Config.APP_NAME.upper() + " - REPORT"])
         writer.writerow(["Generated At", datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")])
         start_str = metrics["start_date"].strftime("%Y-%m-%d %H:%M:%S") if metrics["start_date"] else "All Time"
         end_str = metrics["end_date"].strftime("%Y-%m-%d %H:%M:%S") if metrics["end_date"] else "Present"
@@ -197,7 +198,7 @@ class ReportGenerator:
         elements = []
 
         # Header Title
-        elements.append(Paragraph("AI-Based Cybersecurity Threat Detection Platform", title_style))
+        elements.append(Paragraph(Config.APP_NAME, title_style))
         gen_time = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
         start_str = metrics["start_date"].strftime("%Y-%m-%d %H:%M") if metrics["start_date"] else "All Time"
         end_str = metrics["end_date"].strftime("%Y-%m-%d %H:%M") if metrics["end_date"] else "Present"
@@ -313,7 +314,7 @@ class ReportGenerator:
 
         # Footer note
         elements.append(HRFlowable(width="100%", thickness=0.5, color=colors.HexColor("#94a3b8"), spaceAfter=6))
-        elements.append(Paragraph("Confidential SOC Internal Document. Generated automatically by AI-Based Cybersecurity Threat Monitor.", subtitle_style))
+        elements.append(Paragraph(f"Generated automatically by {Config.APP_SHORT_NAME}.", subtitle_style))
 
         doc.build(elements)
         return output_path

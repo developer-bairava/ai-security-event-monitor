@@ -1,4 +1,5 @@
 import os
+import secrets
 from pathlib import Path
 from dotenv import load_dotenv
 
@@ -8,7 +9,12 @@ load_dotenv(BASE_DIR / ".env")
 
 class Config:
     """Base configuration."""
-    SECRET_KEY = os.environ.get("SECRET_KEY", "soc-default-super-secret-key-329487293")
+    # Project name, shown in page titles, the sidebar, the login page and reports
+    APP_NAME = "AI-Assisted Security Event Monitoring and Threat Detection System"
+    APP_SHORT_NAME = "AI Security Monitor"
+    # Used to sign the login session cookie. Set it in .env.
+    # If it is missing, a random key is made (everyone is logged out when the app restarts).
+    SECRET_KEY = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
     
     # Database
     db_file = (BASE_DIR / "instance" / "cybersecurity.db").resolve()

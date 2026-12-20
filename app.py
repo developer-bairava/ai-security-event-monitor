@@ -1,8 +1,8 @@
 import os
 from datetime import datetime, timezone
 from pathlib import Path
-from flask import Flask, render_template
-from flask_login import LoginManager
+from flask import Flask, render_template, request, jsonify
+from flask_login import LoginManager, current_user
 
 from config import config_by_name
 from database.db import db
@@ -12,7 +12,7 @@ from modules.severity import SEVERITY_COLORS
 
 
 def create_app(config_name="default"):
-    """Application factory for AI-Based Cybersecurity Threat Detection Platform."""
+    """Application factory: builds and returns the Flask app."""
     app = Flask(__name__)
     cfg = config_by_name.get(config_name, config_by_name["default"])
     app.config.from_object(cfg)
@@ -25,49 +25,30 @@ def create_app(config_name="default"):
     # Initialize extensions
     db.init_app(app)
 
+    # --- Login setup ---
     login_manager = LoginManager()
-    # Mini-project operates in open SOC console mode without login barrier
-    login_manager.login_view = None
-    login_manager.login_message = None
-
-    class SOCAnonymousUser:
-        """Default active SOC operator profile when no user session is explicitly authenticated."""
-        id = 1
-        username = "admin"
-        role = "Administrator"
-        is_authenticated = True
-        is_active = True
-        is_anonymous = False
-
-        def get_id(self):
-            return "1"
-
-        def check_password(self, password):
-            user = db.session.get(User, 1)
-            return user.check_password(password) if user else False
-
-        def set_password(self, password):
-            user = db.session.get(User, 1)
-            if user:
-                user.set_password(password)
-
-    login_manager.anonymous_user = SOCAnonymousUser
+    login_manager.login_view = "auth.login"          # where to send users who are not logged in
+    login_manager.login_message = "Please log in to continue."
+    login_manager.login_message_category = "warning"
     login_manager.init_app(app)
 
     @login_manager.user_loader
     def load_user(user_id):
+        """Flask-Login calls this on every request to find the logged-in user."""
         return db.session.get(User, int(user_id))
 
+    # Pages that can be opened without logging in
+    PUBLIC_ENDPOINTS = {"auth.login", "static"}
+
     @app.before_request
-    def ensure_authenticated_session():
-        """Ensure an active SOC Administrator user is loaded for all operations."""
-        from flask_login import current_user, login_user
-        if not current_user.is_authenticated or current_user.is_anonymous:
-            admin_user = User.query.filter_by(username="admin").first()
-            if not admin_user:
-                admin_user = User.query.first()
-            if admin_user:
-                login_user(admin_user)
+    def require_login():
+        """Runs before every request. If the user is not logged in, stop them here."""
+        if current_user.is_authenticated or request.endpoint in PUBLIC_ENDPOINTS:
+            return None
+        # API calls (used by the dashboard charts) get a JSON error instead of a page
+        if request.path.startswith("/api/"):
+            return jsonify({"error": "Login required"}), 401
+        return login_manager.unauthorized()   # redirects to the login page
 
     # Register Blueprints
     from routes import (
@@ -100,6 +81,8 @@ def create_app(config_name="default"):
             unread_count = 0
 
         return {
+            "app_name": app.config["APP_NAME"],
+            "app_short_name": app.config["APP_SHORT_NAME"],
             "current_year": datetime.now(timezone.utc).year,
             "current_time_utc": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
             "unread_alerts_count": unread_count,

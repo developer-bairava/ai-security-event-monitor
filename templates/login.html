@@ -1,17 +1,17 @@
 {% extends "base.html" %}
 
-{% block title %}Sign In - SOC Threat Monitor{% endblock %}
+{% block title %}Log In{% endblock %}
 
-{% block unauth_content %}
-<div class="container">
-  <div class="row justify-content-center">
+{% block layout %}
+<div class="container d-flex align-items-center justify-content-center" style="min-height: 100vh;">
+  <div class="row justify-content-center w-100">
     <div class="col-md-5 col-lg-4">
       <div class="text-center mb-4">
         <div class="d-inline-flex p-3 rounded-circle bg-primary bg-opacity-10 text-primary mb-3">
           <i class="bi bi-shield-lock-fill" style="font-size: 2.5rem;"></i>
         </div>
-        <h3 class="fw-bold text-white mb-1">Aegis SOC Portal</h3>
-        <p class="text-muted small">AI-Based Cybersecurity Threat Detection & Monitoring</p>
+        <h3 class="fw-bold text-soc-main mb-1">{{ app_short_name }}</h3>
+        <p class="text-muted small">{{ app_name }}</p>
       </div>
 
       <!-- Flash Messages -->
@@ -27,12 +27,12 @@
       {% endwith %}
 
       <div class="card card-soc p-4 shadow-lg">
-        <form method="POST" action="{{ url_for('auth.login') }}">
+        <form method="POST" action="{{ url_for('auth.login', next=request.args.get('next')) }}">
           <div class="mb-3">
             <label for="username" class="form-label text-muted small fw-semibold">Operator Username</label>
             <div class="input-group">
               <span class="input-group-text bg-dark border-secondary text-muted"><i class="bi bi-person"></i></span>
-              <input type="text" class="form-control" id="username" name="username" placeholder="e.g. admin" required autofocus>
+              <input type="text" class="form-control" id="username" name="username" required autofocus>
             </div>
           </div>
 
@@ -59,14 +59,10 @@
           </button>
         </form>
 
-        <div class="mt-4 p-3 rounded bg-dark border border-secondary text-center">
-          <span class="badge bg-primary mb-1">Demo Administrator</span>
-          <div class="small text-muted font-monospace mt-1">Username: <b>admin</b> | Password: <b>admin</b></div>
-        </div>
       </div>
 
       <div class="text-center mt-4 text-dim small">
-        &copy; {{ current_year }} Aegis SOC Threat Detection Platform. Defensive monitoring only.
+        &copy; {{ current_year }} {{ app_short_name }} &middot; MCA Project &middot; Admin access only
       </div>
     </div>
   </div>
