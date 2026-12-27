@@ -2,10 +2,10 @@
 
 **Project:** AI-Assisted Security Event Monitoring and Threat Detection System  
 **Base project:** gokulb2637/cyber-threat-monitor (converted, credited)  
-**Last updated:** 2026-12-20
+**Last updated:** 2026-12-27
 
 ## Overall progress
-`██████░░░░` **63%** (50/80 tasks)
+`█████░░░░░` **54%** (50/92 tasks)
 
 ## Sprints
 | # | Sprint | Tasks done | Progress | Status |
@@ -15,12 +15,13 @@
 | 2 | [[Sprint 2 - Log Parsing/_Sprint 2 - Log Parsing\|Sprint 2 - Log Parsing]] | 12/12 | `██████████` 100% | Done |
 | 3 | [[Sprint 3 - Detection and Alerts/_Sprint 3 - Detection and Alerts\|Sprint 3 - Detection and Alerts]] | 8/8 | `██████████` 100% | Done |
 | 4 | [[Sprint 4 - AI Anomaly Detection (Stage 2)/_Sprint 4 - AI Anomaly Detection (Stage 2)\|Sprint 4 - AI Anomaly Detection (Stage 2)]] | 0/9 | `░░░░░░░░░░` 0% | Not started |
+| 4.5 | [[Sprint 4.5 - AI Explanations with Groq (Stage 2)/_Sprint 4.5 - AI Explanations with Groq (Stage 2)\|Sprint 4.5 - AI Explanations with Groq (Stage 2)]] | 0/12 | `░░░░░░░░░░` 0% | Not started |
 | 5 | [[Sprint 5 - Dashboard, Offline and Polish/_Sprint 5 - Dashboard, Offline and Polish\|Sprint 5 - Dashboard, Offline and Polish]] | 0/11 | `░░░░░░░░░░` 0% | Not started |
 | 6 | [[Sprint 6 - Report and Viva/_Sprint 6 - Report and Viva\|Sprint 6 - Report and Viva]] | 0/10 | `░░░░░░░░░░` 0% | Not started |
 
 ## Stages (from my project overview)
 - **Stage 1 - Starter (rule-based):** Sprints 0-3 ✅ done
-- **Stage 2 - Enhancement (AI/ML, reports):** Sprint 4 (+ reports already in base project)
+- **Stage 2 - Enhancement (AI/ML, reports):** Sprint 4 (local Isolation Forest) + Sprint 4.5 (AI explanations via Groq free API, optional) (+ reports already in base project)
 - **Future scope (not built):** real-time monitoring, email alerts, threat intelligence
 
 ## How to update
