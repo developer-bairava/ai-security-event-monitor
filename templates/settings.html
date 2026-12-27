@@ -42,7 +42,7 @@
         <hr class="border-soc my-4">
         <h6 class="text-soc-main mb-2"><i class="bi bi-robot text-primary me-1"></i> Machine Learning Baseline Training</h6>
         <p class="text-muted small mb-3">
-          Isolation Forest operates on an unsupervised multidimensional baseline of normal access frequency, failed-login ratios, error rates, and resource distributions. Retraining generates a refreshed 2,500-sample baseline.
+          The Isolation Forest looks at <b>login behaviour per IP per hour</b>: attempts, failures, usernames tried, invalid usernames, speed, night-time share and success after failures. Retraining builds a fresh 2,500-row training set (98% normal behaviour, 2% attack-like) and saves the model locally.
         </p>
         <div class="d-flex flex-wrap gap-2">
           <form method="POST" action="{{ url_for('settings.retrain_model') }}">

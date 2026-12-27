@@ -122,7 +122,7 @@ def retrain_model():
             username=uname,
             action="ML_MODEL_RETRAINED",
             entity_type="MachineLearning",
-            details="Isolation Forest model retrained with updated baseline synthetic dataset.",
+            details="Isolation Forest retrained on synthetic login behaviour (2,500 rows: 98% normal, 2% attack-like).",
         )
         db.session.add(audit)
         db.session.commit()

@@ -89,3 +89,17 @@ def test_continuing_attack_updates_existing_incident(client, app):
         assert len(incidents) == 1            # no duplicate incident
         assert incidents[0].observed_value == "9"
         assert Alert.query.filter_by(incident_id=incidents[0].id).count() == 1
+
+
+def test_ml_does_not_flag_normal_users_in_ssh_sample(client, app):
+    """Sprint 4: the login-behaviour model must not raise false alarms on normal users."""
+    from pathlib import Path
+    sample = Path(__file__).resolve().parent.parent / "sample_logs" / "ssh_bruteforce_auth.log"
+    upload(client, "ssh_bruteforce_auth.log", sample.read_text())
+    with app.app_context():
+        ml_ips = {i.source_ip for i in Incident.query.filter_by(incident_type="ML_ANOMALY").all()}
+        assert "10.0.0.15" not in ml_ips
+        assert "10.0.0.22" not in ml_ips
+        assert "203.0.113.45" in ml_ips          # the big attack is flagged
+        # at most one ML incident per IP
+        assert Incident.query.filter_by(incident_type="ML_ANOMALY", source_ip="203.0.113.45").count() == 1

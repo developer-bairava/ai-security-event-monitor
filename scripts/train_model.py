@@ -12,7 +12,7 @@ def train():
     model_path = BASE_DIR / "ml_models" / "isolation_forest.joblib"
     print(f"[*] Training Scikit-learn Isolation Forest Anomaly Detection model...")
     print(f"[*] Target model path: {model_path}")
-    detector = MLAnomalyDetector(model_path=model_path, contamination=0.05, random_state=42)
+    detector = MLAnomalyDetector(model_path=model_path, contamination=0.02, random_state=42)
     detector.train_baseline(num_samples=2500)
     print(f"[+] Model successfully trained and serialized with joblib to {model_path}.")
 

@@ -85,10 +85,10 @@ def seed_database():
             "rule_name": "Machine Learning Anomaly Detection",
             "rule_type": "ML_ANOMALY",
             "threshold": 0.0,
-            "time_window": 300,
+            "time_window": 3600,
             "severity": "MEDIUM",
             "is_enabled": True,
-            "description": "Scikit-Learn Isolation Forest baseline anomaly detector",
+            "description": "Isolation Forest (scikit-learn) on login behaviour per IP per hour: attempts, failures, usernames tried, invalid users, speed, night share, success after failures",
         },
     ]
 

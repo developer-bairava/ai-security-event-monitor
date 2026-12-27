@@ -95,7 +95,10 @@ def run_threat_detection_pipeline(parsed_records, user_name="Admin"):
         try:
             model_path = current_app.config.get("ML_MODEL_PATH")
             ml_detector = MLAnomalyDetector(model_path=model_path)
-            ml_anomalies = ml_detector.analyze_logs(parsed_records, severity=ml_rule.severity)
+            # One row per IP per window; the window length comes from the rule (default 3600 s = 1 hour)
+            ml_anomalies = ml_detector.analyze_logs(
+                parsed_records, window_minutes=ml_rule.time_window / 60, severity=ml_rule.severity
+            )
             all_detections.extend(ml_anomalies)
         except Exception as e:
             print(f"[ML Pipeline] Warning during ML detection: {e}")
