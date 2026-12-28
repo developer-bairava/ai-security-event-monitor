@@ -328,20 +328,35 @@ When an IP triggers multiple concurrent attack vectors within the same monitorin
 
 ---
 
-## 12. Machine Learning Anomaly Detection
+## 12. Machine Learning Anomaly Detection (Stage 2 enhancement)
 
-- **Algorithm:** Isolation Forest (`sklearn.ensemble.IsolationForest`).
-- **Purpose:** Operates independently of rule-based logic to detect multivariate anomalies in behavioral activity distributions.
-- **Engineered Feature Vector (8 dimensions):**
-  1. `failed_login_count`: Total failed logins in the 5-minute time window.
-  2. `success_login_count`: Total successful logins.
-  3. `total_request_count`: Total HTTP/application requests.
-  4. `access_denied_count`: Total 401/403/Forbidden events.
-  5. `distinct_resource_count`: Cardinality of unique URIs accessed.
-  6. `request_frequency`: Request rate per active minute.
-  7. `failed_login_ratio`: Ratio of failed logins to total authentication events.
-  8. `http_error_ratio`: Ratio of $4xx/5xx$ status codes to total requests.
-- **Model Training & Persistence:** Trained on a reproducible synthetic baseline (2,500 samples, fixed random seed 42, contamination 0.05) and serialized via `joblib`. The model loads on startup with zero runtime web latency.
+- **Algorithm:** Isolation Forest (`sklearn.ensemble.IsolationForest`), runs locally and offline.
+- **What it looks at:** login behaviour (SSH, Windows 4624/4625 and web login events), one row **per IP per 60-minute window**. Pure web traffic is left to the rules.
+- **Features (8):** `attempt_count`, `failed_count`, `failure_ratio`, `distinct_usernames`, `invalid_user_count`, `attempts_per_minute`, `night_ratio`, `success_after_failures`.
+- **Training:** 2,500 synthetic rows: 98% normal logins and 2% attack-like rows. The model is not told which rows are attacks (unsupervised). `contamination=0.02`, `n_estimators=200`, seed 42. Saved with `joblib` together with its feature list; an old model file is retrained automatically.
+- **Output:** at most one `ML_ANOMALY` incident per IP per upload, with a plain-English description. An anomaly score below 0 means unusual.
+- **Evaluation:** `python scripts/evaluate_model.py` compares the rule and the model on the labelled sample logs (0 false alarms). Known limit: very slow attacks (2-4 tries over 25-40 minutes) are missed by both.
+
+### 12.1 Optional: "Explain with AI" button (Groq free API)
+
+An incident page can show an **Explain with AI** button. It sends a short summary of the incident to a free LLM API (Groq by default) and saves the answer as an incident note labelled **"AI-generated - verify before acting"**.
+
+- **Explanation only.** Detection never uses the LLM; it stays local (rules + Isolation Forest).
+- **Off by default.** The app works fully without it, including offline.
+- **Privacy:** before sending, internal IPs (10.x, 172.16-31.x, 192.168.x, 127.x, 169.254.x) and all usernames are replaced with placeholders such as `[internal-ip-1]` and `[user-1]`. Raw log lines and host names are never sent, only up to 10 summarised events (time, event type, masked user, method/path, status). Public attacker IPs are kept.
+- **Errors** (no key, no internet, free limit reached) show a friendly message; nothing else breaks.
+
+**Setup**
+1. Create a free key at https://console.groq.com/keys (no credit card).
+2. Add it to `.env` (never commit or share it):
+   ```
+   AI_EXPLAIN_ENABLED=true
+   AI_API_KEY=your-key-here
+   AI_MODEL=openai/gpt-oss-20b
+   ```
+3. Restart the app and open any incident.
+
+Because the code uses the OpenAI-compatible API format, another provider can be used by changing `AI_API_BASE_URL` and `AI_MODEL` only. The code is in `modules/ai_explainer.py`; tests use a fake reply (`tests/test_ai_explainer.py`) and need no key or internet.
 
 ---
 

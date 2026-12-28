@@ -83,6 +83,24 @@
         </div>
       </div>
       <div class="card-body">
+        <!-- Explain with AI (optional Stage 2 enhancement) -->
+        {% if ai_enabled %}
+          <form method="POST" action="{{ url_for('incidents.explain_with_ai', incident_id=incident.id) }}" class="mb-3" id="ai-explain-form">
+            <button type="submit" class="btn btn-primary btn-sm w-100" id="ai-explain-btn">
+              <span class="spinner-border spinner-border-sm me-1 d-none" role="status" aria-hidden="true" id="ai-explain-spinner"></span>
+              <i class="bi bi-stars me-1" id="ai-explain-icon"></i>
+              <span id="ai-explain-text">Explain with AI</span>
+            </button>
+            <div class="text-dim small mt-1">
+              Internal IPs and usernames are hidden before sending. The answer is saved below as a note.
+            </div>
+          </form>
+        {% else %}
+          <div class="text-dim small mb-3">
+            <i class="bi bi-stars me-1"></i> "Explain with AI" is off. Set <code>AI_EXPLAIN_ENABLED=true</code> and <code>AI_API_KEY</code> in <code>.env</code> to turn it on.
+          </div>
+        {% endif %}
+
         <!-- Add Note Form -->
         <form method="POST" action="{{ url_for('incidents.add_note', incident_id=incident.id) }}" class="mb-4">
           <div class="mb-2">
@@ -99,10 +117,15 @@
             {% for n in notes %}
               <div class="list-group-item bg-transparent border-secondary px-0 py-3">
                 <div class="d-flex justify-content-between align-items-center mb-1">
-                  <span class="fw-semibold text-primary small"><i class="bi bi-person me-1"></i>{{ n.author_username }}</span>
+                  {% if n.author_username == ai_author %}
+                    <span class="fw-semibold text-info small"><i class="bi bi-stars me-1"></i>{{ n.author_username }}
+                      <span class="badge bg-warning text-dark ms-1">AI-generated</span></span>
+                  {% else %}
+                    <span class="fw-semibold text-primary small"><i class="bi bi-person me-1"></i>{{ n.author_username }}</span>
+                  {% endif %}
                   <span class="text-dim small">{{ n.created_at.strftime('%Y-%m-%d %H:%M:%S') if n.created_at else '-' }}</span>
                 </div>
-                <div class="text-soc-main small">{{ n.note }}</div>
+                <div class="text-soc-main small" style="white-space: pre-line;">{{ n.note }}</div>
               </div>
             {% endfor %}
           </div>
@@ -180,4 +203,20 @@
     </div>
   </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // Show a spinner while waiting for the AI answer, and stop double clicks
+  (function () {
+    var form = document.getElementById("ai-explain-form");
+    if (!form) return;
+    form.addEventListener("submit", function () {
+      document.getElementById("ai-explain-btn").disabled = true;
+      document.getElementById("ai-explain-spinner").classList.remove("d-none");
+      document.getElementById("ai-explain-icon").classList.add("d-none");
+      document.getElementById("ai-explain-text").textContent = "Asking the AI...";
+    });
+  })();
+</script>
 {% endblock %}

@@ -37,6 +37,15 @@ class Config:
     MAX_CONTENT_LENGTH = int(os.environ.get("MAX_CONTENT_LENGTH", 16 * 1024 * 1024))
     ALLOWED_EXTENSIONS = {"log", "txt", "csv"}
 
+    # Optional "Explain with AI" button (Stage 2 enhancement).
+    # Off by default. Detection never uses this; it only writes explanations.
+    # Any OpenAI-compatible API works; the default is Groq's free tier.
+    AI_EXPLAIN_ENABLED = os.environ.get("AI_EXPLAIN_ENABLED", "false").strip().lower() in ("1", "true", "yes", "on")
+    AI_API_BASE_URL = os.environ.get("AI_API_BASE_URL", "https://api.groq.com/openai/v1")
+    AI_API_KEY = os.environ.get("AI_API_KEY", "")
+    AI_MODEL = os.environ.get("AI_MODEL", "openai/gpt-oss-20b")
+    AI_TIMEOUT_SECONDS = int(os.environ.get("AI_TIMEOUT_SECONDS", 30))
+
     # Session Security
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
@@ -54,6 +63,9 @@ class TestingConfig(Config):
     DEBUG = True
     SQLALCHEMY_DATABASE_URI = "sqlite:///:memory:"
     WTF_CSRF_ENABLED = False
+    # Tests never call the real AI service
+    AI_EXPLAIN_ENABLED = False
+    AI_API_KEY = ""
 
 
 class ProductionConfig(Config):

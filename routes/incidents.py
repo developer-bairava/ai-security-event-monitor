@@ -1,10 +1,11 @@
 from datetime import datetime, timezone, timedelta
-from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify
+from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify, current_app
 from flask_login import current_user
 
 from database.db import db
 from database.models import Incident, IncidentNote, Log, AuditLog
 from modules.severity import SeverityClassifier
+from modules.ai_explainer import AI_AUTHOR_NAME, AI_NOTE_LABEL, AIExplanationError, explain_incident
 
 incidents_bp = Blueprint("incidents", __name__)
 
@@ -50,11 +51,8 @@ def incidents_view():
     )
 
 
-@incidents_bp.route("/incidents/<int:incident_id>")
-def incident_detail(incident_id):
-    incident = db.get_or_404(Incident, incident_id)
-
-    # Fetch associated logs for this IP within the incident window (+/- 5 minutes)
+def get_incident_logs(incident, limit=100):
+    """Logs from the incident's IP within the incident window (+/- 5 minutes), newest first."""
     window_start = incident.first_detected - timedelta(minutes=5)
     window_end = incident.last_detected + timedelta(minutes=5)
 
@@ -70,10 +68,16 @@ def incident_detail(incident_id):
             Log.timestamp <= window_end,
         )
         .order_by(Log.timestamp.desc())
-        .limit(100)
+        .limit(limit)
         .all()
     )
+    return associated_logs
 
+
+@incidents_bp.route("/incidents/<int:incident_id>")
+def incident_detail(incident_id):
+    incident = db.get_or_404(Incident, incident_id)
+    associated_logs = get_incident_logs(incident)
     notes = incident.notes.all()
 
     return render_template(
@@ -81,6 +85,8 @@ def incident_detail(incident_id):
         incident=incident,
         associated_logs=associated_logs,
         notes=notes,
+        ai_enabled=current_app.config.get("AI_EXPLAIN_ENABLED", False),
+        ai_author=AI_AUTHOR_NAME,
     )
 
 
@@ -147,4 +153,41 @@ def add_note(incident_id):
     db.session.commit()
 
     flash("Investigation note added successfully.", "success")
+    return redirect(url_for("incidents.incident_detail", incident_id=incident_id))
+
+
+@incidents_bp.route("/incidents/<int:incident_id>/explain", methods=["POST"])
+def explain_with_ai(incident_id):
+    """Ask the AI to explain this incident and save the answer as a note."""
+    incident = db.get_or_404(Incident, incident_id)
+
+    # Oldest first, so the AI reads the events in order.
+    # All of them are used to find usernames to hide; only the first 10 are sent.
+    logs = list(reversed(get_incident_logs(incident)))
+    try:
+        explanation = explain_incident(incident, logs, current_app.config)
+    except AIExplanationError as error:
+        flash(f"AI explanation unavailable: {error}", "warning")
+        return redirect(url_for("incidents.incident_detail", incident_id=incident_id))
+
+    uid = getattr(current_user, "id", None)
+    uname = getattr(current_user, "username", "admin") or "admin"
+    note = IncidentNote(
+        incident_id=incident.id,
+        user_id=uid,
+        author_username=AI_AUTHOR_NAME,
+        note=f"[{AI_NOTE_LABEL}]\n{explanation}",
+    )
+    db.session.add(note)
+    db.session.add(AuditLog(
+        user_id=uid,
+        username=uname,
+        action="AI_EXPLANATION_ADDED",
+        entity_type="Incident",
+        entity_id=incident.id,
+        details=f"{uname} asked the AI ({current_app.config.get('AI_MODEL')}) to explain Incident #{incident.id}.",
+    ))
+    db.session.commit()
+
+    flash("AI explanation added to the notes. Please verify it before acting.", "success")
     return redirect(url_for("incidents.incident_detail", incident_id=incident_id))
