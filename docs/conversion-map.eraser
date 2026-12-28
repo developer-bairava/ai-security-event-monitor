@@ -1,0 +1,134 @@
+// =====================================================================
+// AI-Assisted Security Event Monitoring and Threat Detection System
+// Conversion map (the PLAN, Sprint 0): what we KEEP, ADD, CHANGE and REMOVE.
+// All of it is now done. The final system diagram is docs/architecture.eraser.
+//
+// HOW TO USE: Eraser workspace -> New diagram -> "Flow chart"
+//             -> open the code editor -> paste this whole file.
+//
+// COLOUR KEY
+//   BLUE   = KEEP    (already in the project, matches your goal)
+//   GREEN  = ADD     (new part we will build)
+//   ORANGE = CHANGE  (exists, but we will modify it)
+//   RED    = REMOVE  (delete it)
+//   PURPLE = STAGE 2 enhancement (AI/ML, reports) - describe as "improvement"
+// =====================================================================
+
+direction right
+
+// ---------------- COLOUR KEY BOX ----------------
+COLOUR KEY [color: gray] {
+  KEEP [label: "BLUE = KEEP", color: blue]
+  ADD [label: "GREEN = ADD (new)", color: green]
+  CHANGE [label: "ORANGE = CHANGE (modify)", color: orange]
+  REMOVE [label: "RED = REMOVE (delete)", color: red]
+  STAGE2 [label: "PURPLE = Stage 2 enhancement (AI/ML)", color: purple]
+}
+
+// ---------------- STEP 1: LOGIN ----------------
+1 ADMIN LOGIN [color: green] {
+  Admin [icon: user, label: "Admin (browser)", color: blue]
+  Login Page [icon: lock, label: "Login page + password check (turn back ON, fix page)", color: green]
+  Auto Login [icon: x-circle, label: "Auto-login bypass in app.py (REMOVE)", color: red]
+}
+
+// ---------------- STEP 2: UPLOAD ----------------
+2 LOG UPLOAD [color: blue] {
+  Upload Page [icon: upload, label: "Upload page (.log .txt .csv)", color: blue]
+  Uploads Folder [icon: folder, label: "uploads/ folder", color: blue]
+}
+
+// ---------------- STEP 3: PARSING ----------------
+3 LOG PARSING [color: blue] {
+  Web Parser [icon: globe, label: "Apache / Nginx web log parser", color: blue]
+  CSV Parser [icon: file-text, label: "CSV log parser", color: blue]
+  SSH Parser [icon: terminal, label: "Linux auth.log (SSH) parser", color: green]
+  Windows Parser [icon: monitor, label: "Windows 4624 / 4625 CSV parser", color: green]
+  Date Fix [icon: calendar, label: "Fix date bug (year 1900 / 'now')", color: orange]
+}
+
+// ---------------- STEP 4: STORE EVENTS ----------------
+4 SAVE EVENTS [color: blue] {
+  Events Table [icon: database, label: "SQLite: logs (events) table", color: blue]
+}
+
+// ---------------- STEP 5: RULE DETECTION ----------------
+5 RULE BASED DETECTION [color: blue] {
+  Brute Force Rule [icon: shield, label: "Brute-force rule: 5 fails in 60s -> 5 fails in 10 min", color: orange]
+  Blacklist Rule [icon: slash, label: "IP blacklist rule", color: blue]
+  Web Rules [icon: activity, label: "Web rules: flood, 401/403, URL scan, off-hours", color: blue]
+}
+
+// ---------------- STEP 6: AI (STAGE 2) ----------------
+6 AI ANOMALY DETECTION - STAGE 2 [color: purple] {
+  Features [icon: sliders, label: "Feature builder: change to LOGIN features (fail rate, usernames tried, night-time)", color: orange]
+  Isolation Forest [icon: cpu, label: "Isolation Forest model (scikit-learn)", color: purple]
+}
+
+// ---------------- STEP 7: ALERTS ----------------
+7 ALERT GENERATION [color: blue] {
+  Severity [icon: alert-triangle, label: "Severity: Critical / High / Medium / Low", color: blue]
+  Alert Manager [icon: bell, label: "Alert manager: create alert + incident, skip duplicates", color: blue]
+}
+
+// ---------------- STEP 8: DATABASE ----------------
+8 SQLITE DATABASE [color: blue] {
+  DB [icon: database, label: "cybersecurity.db: users, files, logs, incidents, alerts, rules, notes, audit", color: blue]
+}
+
+// ---------------- STEP 9: DASHBOARD ----------------
+9 DASHBOARD AND ALERTS MANAGEMENT [color: blue] {
+  Dashboard [icon: bar-chart-2, label: "Dashboard: 6 cards + 4 Chart.js charts", color: blue]
+  Alerts Page [icon: bell, label: "Alerts page", color: blue]
+  Incidents Page [icon: clipboard, label: "Incidents: Open / Investigating / Resolved / False Positive + notes", color: blue]
+  Rules Page [icon: settings, label: "Detection rules settings page", color: blue]
+  Reports [icon: file, label: "PDF / CSV reports (Stage 2)", color: purple]
+  Offline Libs [icon: download, label: "Save Bootstrap + Chart.js inside project (works offline)", color: green]
+  Rename [icon: edit, label: "Rename 'Aegis SOC' -> your project name", color: orange]
+}
+
+// ---------------- PROJECT FILES: REMOVE ----------------
+FILES TO REMOVE [color: red] {
+  Report Script [icon: trash-2, label: "scripts/generate_project_reports.py (other team's Anna Univ. report)", color: red]
+  Old Readme [icon: trash-2, label: "Old README.md (wrong claims)", color: red]
+  No Login Tests [icon: trash-2, label: "Tests that check 'no login'", color: red]
+  Demo Password [icon: trash-2, label: "admin/admin shown on login page", color: red]
+}
+
+// ---------------- PROJECT FILES: ADD ----------------
+FILES TO ADD [color: green] {
+  License [icon: award, label: "Credit note in README (gokulb2637)", color: green]
+  New Readme [icon: book, label: "New README for your project", color: green]
+  SSH Samples [icon: file-plus, label: "Sample SSH auth.log + Windows CSV files", color: green]
+  New Tests [icon: check-square, label: "Tests: login, SSH parser, Windows parser", color: green]
+}
+
+// ================= FLOW (numbers = order) =================
+Admin > Login Page: 1. log in
+Auto Login > Login Page: REMOVE this shortcut
+Login Page > Upload Page: 2. upload a log file
+Upload Page > Uploads Folder: 2a. save file
+Upload Page > Web Parser: 3. read lines
+Upload Page > SSH Parser: 3. read lines
+Upload Page > Windows Parser: 3. read lines
+Upload Page > CSV Parser: 3. read lines
+Date Fix > SSH Parser: fixes dates
+Web Parser > Events Table: 4. save events
+SSH Parser > Events Table: 4. save events
+Windows Parser > Events Table: 4. save events
+CSV Parser > Events Table: 4. save events
+Events Table > Brute Force Rule: 5. check rules
+Events Table > Blacklist Rule: 5. check rules
+Events Table > Web Rules: 5. check rules
+Events Table > Features: 6. build features (Stage 2)
+Features > Isolation Forest: 6a. find unusual IPs
+Brute Force Rule > Severity: 7. threat found
+Blacklist Rule > Severity: 7. threat found
+Web Rules > Severity: 7. threat found
+Isolation Forest > Severity: 7. anomaly found
+Severity > Alert Manager: 7a. make alert
+Alert Manager > DB: 8. store alert + incident
+DB > Dashboard: 9. show charts
+DB > Alerts Page: 9. manage alerts
+DB > Incidents Page: 9. investigate
+DB > Reports: 9. export

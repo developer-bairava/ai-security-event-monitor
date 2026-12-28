@@ -1,572 +1,285 @@
-> **Note — work in progress**
-> This project is being converted into the **AI-Assisted Security Event Monitoring and Threat Detection System** (MCA project).
-> It is based on [gokulb2637/cyber-threat-monitor](https://github.com/gokulb2637/cyber-threat-monitor). Credit for the original code goes to its author.
-> The text below is the original README and will be rewritten as the conversion progresses.
+# AI-Assisted Security Event Monitoring and Threat Detection System
 
-# AI-Based Cybersecurity Threat Detection and Log Monitoring Platform
+A small **SIEM-style web application** (MCA project). You upload server log files, and the system reads them, finds attacks like password guessing, raises alerts and incidents, and shows everything on a dashboard. It runs on **one laptop** and works **without internet**.
 
-[![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue.svg)](https://www.python.org/downloads/)
-[![Flask](https://img.shields.io/badge/framework-Flask-black.svg)](https://flask.palletsprojects.com/)
-[![Scikit-Learn](https://img.shields.io/badge/ML-Isolation%20Forest-orange.svg)](https://scikit-learn.org/)
-[![Database](https://img.shields.io/badge/database-SQLite%203-lightgrey.svg)](https://www.sqlite.org/)
-[![Tests](https://img.shields.io/badge/tests-32%20passed-success.svg)](https://pytest.org/)
+Built with **Python, Flask, SQLite, Bootstrap, Chart.js and scikit-learn**.
 
-A full-stack, enterprise-grade Security Operations Center (SOC) web application designed for real-time telemetry analysis, rule-based threat detection, machine learning anomaly detection, incident response, and executive compliance reporting.
+> **Credit.** This project is a conversion of [gokulb2637/cyber-threat-monitor](https://github.com/gokulb2637/cyber-threat-monitor). The original project provided the Flask app structure, the dashboard, the web-log rules, incident management and PDF/CSV reports. Credit for that code goes to its author. The original README states that it is released under the MIT License. The changes made for this project are listed in [What this project added](#4-what-this-project-added).
 
 ---
 
-## 1. Project Title
-**AI-Based Cybersecurity Threat Detection and Log Monitoring Platform**  
-*(Code Name: Aegis SOC)*
+## Contents
+1. [Problem and aim](#1-problem-and-aim)
+2. [Project stages](#2-project-stages)
+3. [Features](#3-features)
+4. [What this project added](#4-what-this-project-added)
+5. [How it works](#5-how-it-works)
+6. [Detection rules](#6-detection-rules)
+7. [Machine learning (Isolation Forest)](#7-machine-learning-isolation-forest)
+8. [Optional: "Explain with AI" button](#8-optional-explain-with-ai-button)
+9. [Installation](#9-installation)
+10. [Running the app](#10-running-the-app)
+11. [Sample logs](#11-sample-logs)
+12. [Tests and evaluation](#12-tests-and-evaluation)
+13. [Folder structure](#13-folder-structure)
+14. [Screenshots](#14-screenshots)
+15. [Limitations and future scope](#15-limitations-and-future-scope)
 
 ---
 
-## 2. Problem Statement
-Modern enterprise infrastructures generate gigabytes of disparate server, proxy, authentication, and application log events daily. Manually identifying suspicious access attempts, brute-force password spraying, unauthorized access patterns, and subtle behavioral anomalies is slow, error-prone, and unsustainable for SOC analysts. Organizations require an automated, defensible monitoring platform that rapidly ingests multi-format log records, executes configurable detection heuristics, flags behavioral anomalies via Machine Learning, and manages end-to-end incident response workflows.
+## 1. Problem and aim
 
----
+Servers write thousands of log lines every day. An attacker guessing passwords shows up only as a few lines among many normal ones, so checking logs by hand is slow and easy to get wrong.
 
-## 3. Aim
-To architect, build, validate, and document a fully operational, production-ready web application that unifies log telemetry parsing, rule-based cybersecurity threat detection, machine learning anomaly prediction, incident triage, and PDF/CSV compliance reporting within an intuitive Security Operations Center interface.
+**Aim:** build a simple security monitoring system that
+- reads **SSH (Linux), Windows and web server logs**,
+- detects suspicious activity with **clear rules**,
+- adds a **machine learning** check for unusual login behaviour,
+- raises **alerts and incidents** an administrator can investigate, and
+- produces **reports**.
 
----
+## 2. Project stages
 
-## 4. Project Objectives
-1. **Multi-Format Log Ingestion:** Support secure upload and normalized parsing of Apache Combined, Nginx, structured CSV, and application syslog files.
-2. **Brute Force Detection:** Flag repeated failed login events utilizing configurable sliding time windows.
-3. **Threat Intelligence Correlation:** Match incoming telemetry against an administrator-maintained blacklist of suspicious IP indicators.
-4. **Behavioral Anomaly Detection:** Implement Scikit-learn Isolation Forest to surface anomalous access vectors without disrupting deterministic rules.
-5. **Unified SOC Dashboard:** Provide live interactive metric cards, time-series telemetry charts, and an incident audit feed.
-6. **Incident Management & Forensics:** Enable full incident lifecycle tracking (Open, Investigating, Resolved, False Positive) with correlated log inspection and analyst notes.
-7. **Compliance Reporting:** Generate daily SOC executive summaries exportable as signed PDF documents and structured CSV files.
+| Stage | What | Status |
+|---|---|---|
+| **Stage 1 - Starter (rule-based)** | Login, log upload and parsing (SSH, Windows, web), brute-force rule, alerts, incidents, dashboard | Done |
+| **Stage 2 - Enhancements** | Isolation Forest on login behaviour; optional AI explanations (Groq free API); offline mode | Done |
+| **Future scope** | Real-time log collection, email alerts, threat intelligence feeds | Not built |
 
----
+> The system analyses **uploaded log files**. It does not monitor live in real time; that is listed as future scope.
 
-## 5. Key Features
+## 3. Features
 
-- **Multi-Format Parsing Engine:** Supports CSV, Apache Common/Combined, Nginx, and comma-delimited logs with fault tolerance and sanitization.
-- **Rule-Based Threat Detection:**
-  - *Brute Force Detection:* Configurable threshold (default > 5 failed attempts in 60s).
-  - *Suspicious IP Blacklist:* Validated IP matching with custom threat reasons.
-  - *Excessive Request Rate (DoS/Flood):* Configurable requests/minute limits.
-  - *Repeated Unauthorized Access:* Flags repeated HTTP 401/403 and access-denied responses.
-  - *Resource Enumeration / Directory Scanning:* Flags probing across many distinct endpoints.
-  - *Unusual Access Times:* Off-hours activity detection.
-- **Machine Learning Anomaly Detection:** Independent Scikit-learn `IsolationForest` model extracting 8-dimensional activity feature vectors per IP window.
-- **Severity Classification & Threat Correlation:** Centralized classification (Critical, High, Medium, Low) with automated multi-vector escalation.
-- **Security Alert & Notification System:** Unread alert indicators, top-bar notification badge, and alert management.
-- **Incident Response Console:** Full incident drill-down displaying the exact raw/parsed source log lines correlated to the threat window.
-- **Executive PDF & CSV Reports:** One-click compliance report generation powered by ReportLab.
-- **Defensive Design:** Designed strictly for passive monitoring, telemetry triage, and forensic incident management without offensive network actions.
+- **Admin login** (Flask-Login). Every page needs login; the password is set in `.env`.
+- **Log upload and parsing**
+  - Linux **SSH `auth.log`**: failed passwords, invalid users, accepted logins, "message repeated N times".
+  - **Windows Security** CSV exports: Event ID **4625** (failed logon) and **4624** (successful logon). How to export: [`docs/windows-log-export.md`](docs/windows-log-export.md).
+  - **Web server** logs (Apache/Nginx) and simple CSV logs.
+- **Rule-based detection** (brute force, blacklisted IPs, request floods, repeated 401/403, scanning). See [Detection rules](#6-detection-rules).
+- **Machine learning**: Isolation Forest flags unusual login behaviour per IP.
+- **Alerts and incidents**: severity levels (Critical, High, Medium, Low), status workflow (Open, Investigating, Resolved, False Positive), analyst notes, and the matching log lines for each incident.
+- **Dashboard** with charts (Chart.js).
+- **Detection rules page**: turn rules on/off and change thresholds without editing code.
+- **IP blacklist** management.
+- **Reports** in PDF and CSV.
+- **Audit log** of admin actions.
+- **Optional "Explain with AI"** button for incidents (off by default).
+- **Works offline**: Bootstrap, icons and Chart.js are stored in `static/vendor/`.
 
----
+## 4. What this project added
 
-## 6. Technology Stack
+Changes made on top of the original project:
 
-### Backend
-- **Python:** 3.12 / 3.14
-- **Web Framework:** Flask 3.1+
-- **Database ORM:** Flask-SQLAlchemy 3.1+
-- **Authentication:** Flask-Login 0.6+ & Werkzeug 3.1+
-- **Data Analysis:** Pandas & NumPy
+| Area | Change |
+|---|---|
+| Login | Turned the admin login back on for every page; password from `.env` (no default `admin` password); safe redirects; change-password checks |
+| Branding | Renamed to *AI-Assisted Security Event Monitoring and Threat Detection System* |
+| Parsing | New **SSH `auth.log`** parser and **Windows 4624/4625** CSV parser; correct year handling for syslog dates |
+| Detection | Brute-force rule changed to **5 failures in 10 minutes** (like Fail2ban), **one incident per attack**, and attacks split across two uploads are still caught |
+| Machine learning | Isolation Forest rebuilt for **login behaviour** (8 features per IP per hour); no more false alarms on normal users; evaluation script |
+| AI explanations | Optional **"Explain with AI"** button using a free LLM API, with a privacy filter |
+| Offline | All CSS/JS libraries stored locally |
+| Fixes | "Sort by severity" really sorts by severity; page numbers reach every page; report audit entries link to the report |
+| Tests | 107 automated tests (pytest) |
 
-### Machine Learning
-- **Library:** Scikit-learn 1.4+
-- **Algorithm:** Isolation Forest (Unsupervised Anomaly Detection)
-- **Serialization:** Joblib
-
-### Frontend
-- **Markup & Styling:** HTML5, CSS3, Bootstrap 5.3
-- **Icons:** Bootstrap Icons 1.11
-- **Visualization:** Chart.js 4.4
-- **Design System:** Custom Dark Navy/Charcoal SOC Theme
-
-### Database & Reporting
-- **Database:** SQLite 3 (`cybersecurity.db`)
-- **PDF Engine:** ReportLab 5.1+
-
-### Quality Assurance & Tooling
-- **Testing:** Pytest 8.0+
-- **Environment Management:** python-dotenv
-
----
-
-## 7. System Architecture
+## 5. How it works
 
 ```
-+-------------------------------------------------------------------------------+
-|                            CLIENT BROWSER (SOC UI)                            |
-|    Dashboard  |  Log Ingestion  |  Alerts  |  Incidents  |  Reports  |  Rules     |
-+---------------------------------------+---------------------------------------+
-                                        | HTTP / JSON REST APIs
-                                        v
-+-------------------------------------------------------------------------------+
-|                             FLASK APPLICATION                                 |
-|                                                                               |
-|  [routes/auth.py]       [routes/dashboard.py]   [routes/logs.py]              |
-|  [routes/alerts.py]     [routes/incidents.py]   [routes/ip_management.py]     |
-|  [routes/reports.py]    [routes/settings.py]                                  |
-+---------------------------------------+---------------------------------------+
-                                        |
-                  +---------------------+---------------------+
-                  v                                           v
-+-----------------------------------+     +-----------------------------------+
-|      LOG PARSING ENGINE           |     |     THREAT DETECTION ENGINE       |
-|  - Apache Combined & Common       |     |  - modules/failed_login.py         |
-|  - Nginx Access Format            |     |  - modules/ip_analyzer.py          |
-|  - Structured CSV Logs            |     |  - modules/access_analyzer.py      |
-|  - Application Syslog Logs        |     |  - modules/severity.py             |
-+-----------------+-----------------+     +-----------------+-----------------+
-                  |                                         |
-                  |                                         v
-                  |                       +-----------------------------------+
-                  |                       |      MACHINE LEARNING ENGINE      |
-                  |                       |  - modules/feature_engineering.py |
-                  |                       |  - modules/ml_detector.py         |
-                  |                       |  - Scikit-learn IsolationForest   |
-                  |                       +-----------------+-----------------+
-                  v                                         v
-+-------------------------------------------------------------------------------+
-|                         DATABASE LAYER (SQLite 3 ORM)                         |
-|   users | uploaded_files | logs | incidents | alerts | blocked_ips | rules   |
-+-------------------------------------------------------------------------------+
-```
-
----
-
-## 8. End-to-End Data Flow
-
-```
-[Operator Login] -> [Flask-Login Session Established]
+ Upload log file
        |
        v
-[Upload Log File] -> [File Validation & Secure Storage (/uploads)]
+ Parser (SSH / Windows / web / CSV)  ->  normalised events saved in SQLite
        |
        v
-[Log Parser Engine] -> [Normalized Structured Records (CSV/Apache/Nginx)]
+ Detection
+   - Rules (brute force, blacklist, floods, 401/403, scanning)
+   - Isolation Forest (unusual login behaviour)
        |
-       +------------------------------------+
-       |                                    |
-       v                                    v
-[Rule-Based Heuristic Analyzers]    [Feature Engineering Pipeline]
- - Failed Logins (Brute Force)       - Requests, failures, denied, ratios
- - Suspicious Blacklisted IPs        - Request frequency, unique URIs
- - Excessive Rate & 401/403 Probes          |
-       |                                    v
-       |                            [Isolation Forest Anomaly Model]
-       |                                    |
-       +-----------------+------------------+
-                         |
-                         v
-             [Severity Classification Engine]
-              (Escalates compound multi-threat vectors)
-                         |
-                         v
-             [Alert Manager & Persistence]
-              - Creates Incident records
-              - Emits Security Alert
-              - Records Audit History
-                         |
-                         v
-             [SOC Live Dashboard & Reports]
-              - Real-time Chart.js visual telemetry
-              - Filterable Incident drilldown
-              - PDF/CSV Compliance Report Export
+       v
+ Severity + correlation (two related attack types from one IP -> CRITICAL)
+       |
+       v
+ Incidents and alerts  ->  dashboard, incident page, reports
+                              |
+                              +-> optional "Explain with AI" (masked summary -> Groq)
 ```
 
----
+An architecture diagram is in [`docs/architecture.eraser`](docs/architecture.eraser).
 
-## 9. Project Folder Structure
+## 6. Detection rules
 
-```
-cyber-threat-monitor/
-|-- app.py                     # Application factory & entrypoint
-|-- config.py                  # Environment & directory configuration
-|-- conftest.py                # Pytest root path resolution
-|-- requirements.txt           # Python dependency specifications
-|-- README.md                  # Comprehensive documentation
-|-- .gitignore                 # Git ignore rules
-|-- .env.example               # Template environment configuration
-|-- .env                       # Local active environment configuration
-|
-|-- database/
-|   |-- __init__.py            # Database module export
-|   |-- db.py                  # SQLAlchemy db instance
-|   |-- models.py              # Schema models: User, Log, Incident, Alert, etc.
-|   |-- seed.py                # Database seeder (Admin, default rules, IP blacklist)
-|
-|-- modules/
-|   |-- __init__.py            # Detection engine exports
-|   |-- log_parser.py          # Multi-format log parsing & normalization engine
-|   |-- failed_login.py        # Sliding-window brute force login detector
-|   |-- ip_analyzer.py         # Configurable IP blacklist analyzer & validator
-|   |-- access_analyzer.py     # DoS rate, 401/403, and directory enumeration detector
-|   |-- feature_engineering.py # 8-dimensional activity feature vector extraction
-|   |-- ml_detector.py         # Scikit-learn Isolation Forest model trainer & predictor
-|   |-- severity.py            # Centralized severity classification & multi-threat escalation
-|   |-- alert_manager.py       # Incident persistence, alert generation & deduplication
-|   |-- report_generator.py    # ReportLab PDF & CSV compliance generator
-|
-|-- routes/
-|   |-- __init__.py            # Blueprint registry
-|   |-- auth.py                # Authentication (Login, Logout, Session)
-|   |-- dashboard.py           # Dashboard routes & telemetry JSON APIs
-|   |-- logs.py                # Log upload, parsing & log explorer view
-|   |-- incidents.py           # Incident management, details & notes
-|   |-- alerts.py              # Security alerts view & mark-read APIs
-|   |-- ip_management.py       # Blacklisted IP management
-|   |-- reports.py             # PDF/CSV report generation & downloads
-|   |-- settings.py            # Detection rules & system settings
-|
-|-- templates/
-|   |-- base.html              # Master SOC dark layout with sidebar & top navbar
-|   |-- login.html             # Security login portal
-|   |-- dashboard.html         # Main SOC overview dashboard with Chart.js charts
-|   |-- upload.html            # Drag-and-drop log upload console
-|   |-- logs.html              # Analyzed log telemetry explorer
-|   |-- alerts.html            # Security alerts console
-|   |-- incidents.html         # Incident management & history
-|   |-- incident_detail.html   # Incident forensics & associated source log drill-down
-|   |-- ip_management.html     # IP blacklist management
-|   |-- reports.html           # Report generation & archive
-|   |-- detection_rules.html   # Configurable detection rules & thresholds
-|   |-- settings.html          # System settings & ML retrain tool
-|   |-- errors/
-|       |-- 404.html           # Resource not found page
-|       |-- 500.html           # Internal platform error page
-|
-|-- static/
-|   |-- css/
-|   |   |-- style.css          # Core dark SOC theme & design system
-|   |   |-- dashboard.css      # Dashboard grid, metric cards & feed styling
-|   |-- js/
-|       |-- main.js            # Sidebar toggle, unread alert poller
-|       |-- dashboard.js       # Chart.js live charts & statistics loader
-|       |-- upload.js          # Drag-and-drop file uploader & progress bar
-|
-|-- uploads/                   # Stored uploaded log files (.gitkeep)
-|-- reports/                   # Stored generated PDF & CSV reports (.gitkeep)
-|-- ml_models/                 # Serialized Isolation Forest joblib model (.gitkeep)
-|
-|-- sample_logs/               # 5 realistic simulated log datasets (> 500 events)
-|   |-- normal_activity.log    # Apache normal browsing logs
-|   |-- brute_force_attack.log # Nginx 401 brute force surge
-|   |-- suspicious_ip.log      # Blacklisted IP probe logs
-|   |-- unusual_access.log     # Excessive rate & resource scanning logs
-|   |-- mixed_server_logs.csv  # 300+ events covering all threat categories
-|
-|-- scripts/
-|   |-- init_db.py             # Database creation & seeding script
-|   |-- train_model.py         # Isolation Forest baseline training utility
-|   |-- generate_sample_logs.py# Generator for 5 simulated log files
-|   |-- load_sample_data.py    # Imports sample logs & populates live incidents
-|
-|-- tests/
-    |-- test_auth.py           # Authentication & session tests
-    |-- test_parser.py         # Apache, Nginx, CSV & malformed line tests
-    |-- test_failed_login.py   # Brute-force detection unit tests
-    |-- test_ip_analyzer.py    # IP validation & blacklist matching tests
-    |-- test_access_analyzer.py# DoS rate, 401/403 & resource scan tests
-    |-- test_ml_detector.py    # ML training, saving, loading & prediction tests
-    |-- test_incidents.py      # Incident lifecycle, notes & alert tests
-    |-- test_reports.py        # PDF & CSV compliance report generation tests
-    |-- test_app.py            # End-to-end endpoints & API smoke tests
-```
+Default rules (all can be changed on the **Detection Rules** page):
 
----
+| Rule | Default | Severity |
+|---|---|---|
+| Brute-force login | 5 or more failed logins from one IP within 10 minutes (SSH, Windows, web) | High |
+| Blacklisted IP | Any activity from an IP on the blacklist | High |
+| Excessive request rate | More than 100 requests per minute from one IP | High |
+| Repeated unauthorised access | 5 or more HTTP 401/403 within 2 minutes | Medium |
+| Resource enumeration (scanning) | More than 20 different URLs within 60 seconds | Medium |
+| Unusual access time | Activity outside 08:00-18:00 UTC (**off by default**) | Low |
+| Machine learning anomaly | Isolation Forest, per IP per hour (see below) | Medium |
 
-## 10. Database Architecture
+**Escalation:** if one IP triggers two related attack types (brute force + blacklisted IP, brute force + request flood, or request flood + repeated 401/403), the incident becomes **Critical**.
 
-The SQLite database (`cybersecurity.db`) contains 9 relational tables:
+**Duplicate control:** the same alert for the same IP is not repeated within 10 minutes.
 
-1. **`users`**:
-   - `id` (PK), `username` (Unique, Indexed), `password_hash`, `role`, `created_at`, `is_active`.
-2. **`uploaded_files`**:
-   - `id` (PK), `filename`, `original_filename`, `file_path`, `uploaded_by`, `file_size`, `upload_time`, `processing_status`, `total_lines`, `parsed_lines`, `invalid_lines`.
-   - *Cascade delete:* Removing a file removes all associated logs.
-3. **`logs`**:
-   - `id` (PK), `uploaded_file_id` (FK), `timestamp` (Indexed), `source_ip` (Indexed), `username` (Indexed), `http_method`, `requested_resource`, `status_code`, `event_type` (Indexed), `event_category`, `user_agent`, `raw_message`, `created_at`.
-4. **`incidents`**:
-   - `id` (PK), `incident_type` (Indexed), `source_ip` (Indexed), `severity` (Indexed), `detection_method`, `description`, `observed_value`, `threshold_value`, `first_detected`, `last_detected`, `status` (Indexed: Open, Investigating, Resolved, False Positive), `created_at`, `updated_at`.
-5. **`alerts`**:
-   - `id` (PK), `incident_id` (FK), `title`, `message`, `severity` (Indexed), `detection_method`, `source_ip` (Indexed), `is_read` (Indexed), `created_at`.
-6. **`blocked_ips`**:
-   - `id` (PK), `ip_address` (Unique, Indexed), `reason`, `added_at`, `added_by`.
-7. **`detection_rules`**:
-   - `id` (PK), `rule_name` (Unique), `rule_type`, `threshold`, `time_window`, `severity`, `is_enabled`, `description`.
-8. **`incident_notes`**:
-   - `id` (PK), `incident_id` (FK), `user_id` (FK), `author_username`, `note`, `created_at`.
-9. **`audit_logs`**:
-   - `id` (PK), `user_id` (FK), `username`, `action`, `entity_type`, `entity_id`, `details`, `timestamp` (Indexed).
-10. **`report_history`**:
-    - `id` (PK), `report_name`, `report_type`, `file_path`, `start_date`, `end_date`, `total_logs`, `total_incidents`, `generated_by`, `generated_at`.
+## 7. Machine learning (Isolation Forest)
 
----
+- **Why Isolation Forest?** It learns what normal looks like without needing labelled attack data, and it is fast enough for a laptop.
+- **What it looks at:** login events only (SSH, Windows, web logins), grouped **per IP per 60 minutes**.
+- **8 features:**
 
-## 11. Detection Algorithms
+| Feature | Meaning |
+|---|---|
+| `attempt_count` | total login events |
+| `failed_count` | failed logins |
+| `failure_ratio` | failed / total |
+| `distinct_usernames` | how many different accounts were tried |
+| `invalid_user_count` | tries with usernames that don't exist |
+| `attempts_per_minute` | speed |
+| `night_ratio` | share of attempts between 00:00 and 05:59 |
+| `success_after_failures` | 1 if a success came after 3+ failures (possible break-in) |
 
-### 11.1 Brute-Force Authentication Detection
-- Groups `LOGIN_FAILED` records by `source_ip`.
-- Applies a sliding time window (configurable, default: 60s).
-- Evaluates if failed authentication attempts $\ge \text{threshold}$ (default: 5).
-- Prevents duplicate alerts for the same continuous attack burst.
-- Extracts targeted account usernames for analyst context.
+- **Training:** 2,500 synthetic rows: 98% normal logins, 2% attack-like rows. The model is never told which rows are attacks (unsupervised). `contamination=0.02`, `n_estimators=200`, seed 42. Retrain any time from **Settings** or with `python scripts/train_model.py`.
+- **Output:** at most **one ML incident per IP per upload**, with a plain-English description. An anomaly score **below 0 means unusual**.
+- **Rules and ML work together:** on a real public SSH log (Loghub OpenSSH_2k), the model found 5 attackers the rule missed (they tried many usernames, a few times each). The rule found 4 fast attacks the model missed.
 
-### 11.2 Suspicious IP Blacklist Detection
-- Intersects all incoming telemetry with administrator-managed `BlockedIP` indicators.
-- Validates IPv4 and IPv6 representations using Python's native `ipaddress` library.
-- Flags any request originating from a blacklisted IP address as a **HIGH** severity incident.
+## 8. Optional: "Explain with AI" button
 
-### 11.3 Traffic Rate & Pattern Heuristics
-- **Excessive Requests (DoS/Flood):** Measures request count within sliding window (default: 100 requests in 60s).
-- **Repeated Unauthorized Access:** Aggregates HTTP 401, 403, and `ACCESS_DENIED` events (default: 5 events in 120s).
-- **Resource Enumeration (Directory Scan):** Measures unique URI paths accessed by a single IP (default: 20 unique endpoints in 60s).
-- **Unusual Access Time:** Identifies requests occurring outside operating hours (default: 08:00 - 18:00 UTC).
+Each incident page can show an **Explain with AI** button. It sends a short summary of the incident to a free LLM API (**Groq**, model `openai/gpt-oss-20b`) and saves the answer as a note labelled **"AI-generated - verify before acting"**.
 
-### 11.4 Threat Escalation Logic
-When an IP triggers multiple concurrent attack vectors within the same monitoring interval (e.g. `BRUTE_FORCE` + `BLACKLISTED_IP` or `EXCESSIVE_REQUESTS` + `REPEATED_ACCESS_DENIED`), the incident is escalated to **CRITICAL**.
+- **Explanation only.** Detection never uses the LLM; it stays local.
+- **Off by default.** The rest of the app works fully without it, including offline.
+- **Privacy:** before sending, internal IPs (10.x, 172.16-31.x, 192.168.x, 127.x, 169.254.x) and **all usernames** are replaced with placeholders like `[internal-ip-1]` and `[user-1]`. Raw log lines and host names are never sent, only up to 10 summarised events. Groq's services agreement says it does not use API data for training.
+- **Errors** (no key, no internet, free limit reached) show a friendly message.
 
----
-
-## 12. Machine Learning Anomaly Detection (Stage 2 enhancement)
-
-- **Algorithm:** Isolation Forest (`sklearn.ensemble.IsolationForest`), runs locally and offline.
-- **What it looks at:** login behaviour (SSH, Windows 4624/4625 and web login events), one row **per IP per 60-minute window**. Pure web traffic is left to the rules.
-- **Features (8):** `attempt_count`, `failed_count`, `failure_ratio`, `distinct_usernames`, `invalid_user_count`, `attempts_per_minute`, `night_ratio`, `success_after_failures`.
-- **Training:** 2,500 synthetic rows: 98% normal logins and 2% attack-like rows. The model is not told which rows are attacks (unsupervised). `contamination=0.02`, `n_estimators=200`, seed 42. Saved with `joblib` together with its feature list; an old model file is retrained automatically.
-- **Output:** at most one `ML_ANOMALY` incident per IP per upload, with a plain-English description. An anomaly score below 0 means unusual.
-- **Evaluation:** `python scripts/evaluate_model.py` compares the rule and the model on the labelled sample logs (0 false alarms). Known limit: very slow attacks (2-4 tries over 25-40 minutes) are missed by both.
-
-### 12.1 Optional: "Explain with AI" button (Groq free API)
-
-An incident page can show an **Explain with AI** button. It sends a short summary of the incident to a free LLM API (Groq by default) and saves the answer as an incident note labelled **"AI-generated - verify before acting"**.
-
-- **Explanation only.** Detection never uses the LLM; it stays local (rules + Isolation Forest).
-- **Off by default.** The app works fully without it, including offline.
-- **Privacy:** before sending, internal IPs (10.x, 172.16-31.x, 192.168.x, 127.x, 169.254.x) and all usernames are replaced with placeholders such as `[internal-ip-1]` and `[user-1]`. Raw log lines and host names are never sent, only up to 10 summarised events (time, event type, masked user, method/path, status). Public attacker IPs are kept.
-- **Errors** (no key, no internet, free limit reached) show a friendly message; nothing else breaks.
-
-**Setup**
-1. Create a free key at https://console.groq.com/keys (no credit card).
-2. Add it to `.env` (never commit or share it):
-   ```
+**To turn it on:**
+1. Create a free key at https://console.groq.com/keys (no credit card needed).
+2. Add to `.env` (never commit or share the key):
+   ```ini
    AI_EXPLAIN_ENABLED=true
    AI_API_KEY=your-key-here
-   AI_MODEL=openai/gpt-oss-20b
    ```
 3. Restart the app and open any incident.
 
-Because the code uses the OpenAI-compatible API format, another provider can be used by changing `AI_API_BASE_URL` and `AI_MODEL` only. The code is in `modules/ai_explainer.py`; tests use a fake reply (`tests/test_ai_explainer.py`) and need no key or internet.
+Any OpenAI-compatible provider can be used by changing `AI_API_BASE_URL` and `AI_MODEL`. Code: [`modules/ai_explainer.py`](modules/ai_explainer.py).
 
----
+## 9. Installation
 
-## 13. Installation Instructions
+**Needs:** Python 3.12 or newer (tested on 3.14). No GPU, and no internet after installing.
 
-### Prerequisites
-- Python 3.12 or newer installed on your machine.
-- Git installed.
-
-### Step 1: Clone or Navigate to the Workspace
-```powershell
-cd l:\cyber-threat-monitor
-```
-
-### Step 2: Create and Activate Virtual Environment
-On Windows PowerShell:
-```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-```
-
-On Linux / macOS:
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
-```
+# 1. Open the project folder
+cd ai-security-event-monitor
 
-### Step 3: Install Dependencies
-```powershell
+# 2. Create a virtual environment
+python -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+
+# 3. Install the packages
 pip install -r requirements.txt
+
+# 4. Create your settings file
+cp .env.example .env               # Windows: copy .env.example .env
 ```
 
----
+Then open `.env` and set at least:
 
-## 14. Environment Setup
-
-Copy the example configuration:
-```powershell
-Copy-Item .env.example .env
-```
-
-The default `.env` configuration:
 ```ini
-FLASK_APP=app.py
-FLASK_ENV=development
-SECRET_KEY=dev-secret-key-soc-monitor-2026-replace-in-production
-DATABASE_URL=sqlite:///cybersecurity.db
-UPLOAD_FOLDER=uploads
-MAX_CONTENT_LENGTH=16777216
-ML_MODEL_PATH=ml_models/isolation_forest.joblib
+SECRET_KEY=<a long random value>     # python -c "import secrets; print(secrets.token_hex(32))"
 ADMIN_USERNAME=admin
-ADMIN_PASSWORD=admin
-ADMIN_ROLE=Administrator
+ADMIN_PASSWORD=<choose a strong password>
 ```
 
----
+If `ADMIN_PASSWORD` is empty, a random password is created and printed **once** in the terminal the first time the database is set up.
 
-## 15. Database Initialization
+## 10. Running the app
 
-Run the automated database initialization script:
-```powershell
-python scripts/init_db.py
-```
-
-This creates `cybersecurity.db`, creates all database tables, creates the administrator account, and seeds detection rules and blacklist indicators.
-
----
-
-## 16. How to Run the Application
-
-### Option A: Load Demonstrative Sample Data (Recommended)
-To start with 300+ parsed events, 25 populated incidents, and pre-computed dashboard statistics:
-```powershell
+```bash
+# Optional: load demo data (300+ sample events and their incidents)
 python scripts/load_sample_data.py
-```
 
-### Option B: Start the Web Server
-```powershell
+# Start the web app
 python app.py
 ```
 
-Open your browser and navigate to:
-```
-http://127.0.0.1:5000
-```
+Open **http://127.0.0.1:5000** and log in with the username and password from `.env`.
 
----
+**Try it:** go to **Upload Logs**, upload `sample_logs/ssh_bruteforce_auth.log` or `sample_logs/windows_security.csv`, then open **Incidents**.
 
-## 17. Demo Administrator Credentials
+The database is created automatically in `instance/cybersecurity.db`. To start fresh, stop the app, delete that file and run it again.
 
-| Field | Value |
+## 11. Sample logs
+
+All in `sample_logs/`. All data is **simulated** and uses documentation IP ranges (203.0.113.x, 198.51.100.x, 192.0.2.x) or private ranges.
+
+| File | What it contains |
 |---|---|
-| **Portal URL** | `http://127.0.0.1:5000/login` |
-| **Username** | `admin` |
-| **Password** | `admin` |
-| **Role** | Administrator |
+| `ssh_bruteforce_auth.log` | Linux SSH: normal users, a fast brute-force attack on several usernames, a break-in (failures then success), a slow attacker |
+| `windows_security.csv` | Windows Security export: 4624/4625 events with a brute-force attack |
+| `mixed_server_logs.csv` | 300+ mixed web events (used by `load_sample_data.py`) |
+| `normal_activity.log` | Normal web traffic |
+| `brute_force_attack.log` | Web login brute force |
+| `suspicious_ip.log` | Requests from blacklisted IPs |
+| `unusual_access.log` | Request flood and directory scanning |
 
-*(Credentials can be changed securely at any time in the Settings console).*
+## 12. Tests and evaluation
 
----
-
-## 18. Sample Log Datasets
-
-Five simulated sample log files (> 500 events) are available in `sample_logs/`:
-
-1. **`sample_logs/normal_activity.log`**: 120 lines of normal corporate web traffic (Apache Combined format).
-2. **`sample_logs/brute_force_attack.log`**: 25 rapid failed login attempts for administrator accounts from `192.168.1.188` (Nginx format).
-3. **`sample_logs/suspicious_ip.log`**: Probing and exploit scanning from blacklisted IPs `198.51.100.45` and `203.0.113.88`.
-4. **`sample_logs/unusual_access.log`**: 120 rapid requests and directory scanning from `172.16.50.12`.
-5. **`sample_logs/mixed_server_logs.csv`**: 300+ events covering all categories, including normal traffic, failed logins, off-hours access, blacklisted IP events, and ML anomalous vectors.
-
-> **Note:** All sample datasets are synthetic and clearly marked with `# [SIMULATED DATASET]`. No real personal credentials or production IP addresses are used.
-
----
-
-## 19. Automated Testing Instructions
-
-Execute the complete automated test suite using Pytest:
-```powershell
-pytest -v
+```bash
+python -m pytest -q                 # 107 tests, no internet or API key needed
+python scripts/evaluate_model.py    # rule vs. machine learning on the sample logs
 ```
 
-### Test Coverage Summary:
-- **`tests/test_parser.py`**: Apache, Nginx, CSV, syslog parsing, malformed lines, empty files (7 tests).
-- **`tests/test_failed_login.py`**: Sliding window threshold, spaced attempts, below-threshold checks (3 tests).
-- **`tests/test_ip_analyzer.py`**: IP address validation, blacklist match, non-match checks (3 tests).
-- **`tests/test_access_analyzer.py`**: Excessive request rates, 401/403 surges, distinct resource scans (3 tests).
-- **`tests/test_ml_detector.py`**: Synthetic baseline training, Joblib serialization, normal vs anomaly prediction (2 tests).
-- **`tests/test_auth.py`**: Login rendering, valid/invalid authentication, route protection, logout (5 tests).
-- **`tests/test_incidents.py`**: Incident creation, alert generation, status changes, investigation notes (2 tests).
-- **`tests/test_reports.py`**: Metrics calculation, CSV export, PDF compilation with ReportLab (3 tests).
-- **`tests/test_app.py`**: Live API endpoints, file uploads, IP management, rule updating (4 tests).
+Evaluation on the labelled sample logs: the rule and the model each caught 3 of 5 attackers, with **0 false alarms** on normal users.
 
-**Result: 32 passed in ~7.5 seconds.**
+## 13. Folder structure
 
----
+```
+app.py                    Flask app: login check, blueprints, error pages
+config.py                 settings (read from .env)
+database/                 models (SQLAlchemy), database setup, default rules
+modules/
+  log_parser.py           SSH, Windows, web and CSV parsing
+  failed_login.py         brute-force rule (5 failures / 10 minutes)
+  ip_analyzer.py          blacklisted IP rule
+  access_analyzer.py      request flood, 401/403, scanning, unusual time rules
+  feature_engineering.py  login features for the ML model
+  ml_detector.py          Isolation Forest (train, save, predict)
+  severity.py             severity levels and escalation
+  alert_manager.py        creates incidents and alerts (with duplicate control)
+  ai_explainer.py         optional AI explanations with privacy filter
+  report_generator.py     PDF and CSV reports
+routes/                   web pages and APIs (dashboard, logs, incidents, alerts, ...)
+templates/                HTML pages (Jinja2)
+static/                   CSS, JavaScript, and vendor/ (offline Bootstrap, icons, Chart.js)
+scripts/                  init_db, load_sample_data, train_model, evaluate_model
+sample_logs/              simulated log files
+tests/                    pytest tests
+docs/                     architecture diagram, Windows export guide, screenshots
+```
 
-## 20. Screenshots Section
+## 14. Screenshots
 
-Screenshots should be captured and placed in `docs/screenshots/`:
-
-1. `dashboard_overview.png`: SOC Dashboard showing 6 metric cards, 4 interactive Chart.js charts, and recent incidents table.
-2. `log_upload.png`: Drag-and-drop log upload console with progress bar and file metrics table.
-3. `log_explorer.png`: Filterable security log explorer with search and category badges.
-4. `incident_detail.png`: Incident forensics console with correlated source log lines and analyst notes.
-5. `security_alerts.png`: Security alerts console with unread badges and severity filtering.
-6. `ip_management.png`: Threat blacklist management interface.
-7. `reports_page.png`: Security reports generation and PDF/CSV download archive.
-
----
-
-## 21. Team Members & Project Roles
-
-| Member Name | Role & Responsibility |
+| | |
 |---|---|
-| **Team Member 1** | Project Lead & Full-Stack Flask Architecture |
-| **Team Member 2** | Cybersecurity Engineer & Rule-Based Detection Engine |
-| **Team Member 3** | Machine Learning Engineer (Isolation Forest & Feature Engineering) |
-| **Team Member 4** | UI/UX Designer & Quality Assurance Tester |
+| ![Login](docs/screenshots/login.png) Login | ![Dashboard](docs/screenshots/dashboard.png) Dashboard |
+| ![Upload](docs/screenshots/upload.png) Upload logs | ![Logs](docs/screenshots/logs.png) Parsed logs |
+| ![Alerts](docs/screenshots/alerts.png) Alerts | ![Incidents](docs/screenshots/incidents.png) Incidents |
+| ![Incident detail](docs/screenshots/incident-detail.png) Incident with AI explanation | ![Detection rules](docs/screenshots/detection-rules.png) Detection rules |
+| ![Reports](docs/screenshots/reports.png) Reports | ![Settings](docs/screenshots/settings.png) Settings |
 
----
+## 15. Limitations and future scope
 
-## 22. Instructions for Each Team Member to Upload to GitHub
+**Known limitations**
+- Logs are **uploaded**, not collected live.
+- **Very slow attacks** (2-4 tries spread over 25-40 minutes) look like a user who forgot their password, so both the rule and the model miss them.
+- The ML model is trained on **synthetic** data; a real deployment would retrain on its own normal traffic.
+- AI explanations can be worded wrongly, so they are always labelled "verify before acting".
+- One admin account; the app is meant for a local machine or lab network (no HTTPS setup).
 
-Each of the four team members can independently push this complete repository to their personal GitHub accounts.
-
-### Step 1: Create a New GitHub Repository
-1. Log into your personal GitHub account: [https://github.com](https://github.com)
-2. Click **New Repository** (+ icon at top right).
-3. Name the repository: `ai-cyber-threat-monitor`
-4. Choose **Public** or **Private**.
-5. **Do NOT** check "Add a README", ".gitignore", or "license" (they are already included).
-6. Click **Create repository**.
-7. Copy your repository's URL (e.g. `https://github.com/<your-username>/ai-cyber-threat-monitor.git`).
-
-### Step 2: Stage, Commit, and Push from Windows PowerShell
-
-Open PowerShell in `l:\cyber-threat-monitor` and execute:
-
-```powershell
-# 1. Stage all project files (git automatically respects .gitignore)
-git add .
-
-# 2. Commit the complete project
-git commit -m "feat: complete implementation of AI cybersecurity threat detection platform"
-
-# 3. Ensure your default branch is main
-git branch -M main
-
-# 4. Set the remote to your personal GitHub repository URL
-# (Replace <your-username> with your GitHub username)
-git remote add origin https://github.com/<your-username>/ai-cyber-threat-monitor.git
-
-# 5. Push to your repository
-git push -u origin main
-```
-
-*(If you have already configured a different remote, update it using: `git remote set-url origin <new-url>`)*
-
----
-
-## 23. Future Enhancements
-
-1. **Streaming Telemetry Ingestion:** WebSocket or Kafka streaming ingestion for real-time live syslog feeds.
-2. **Automated SOAR Actions:** Webhook-based integration with external firewall APIs (e.g., pfSense, AWS Security Groups).
-3. **Deep Learning Classification:** Integration of recurrent neural networks (LSTM/Transformer) for sequence-based anomaly prediction.
-4. **MITRE ATT&CK Mapping:** Automatic correlation of incidents to MITRE ATT&CK enterprise tactics and techniques.
-
----
-
-## License
-Confidential Academic & Educational Project. Released under the MIT License.
-"# cyber-threat-monitor" 
+**Future scope**
+- Real-time log collection (for example from syslog or Windows Event Forwarding).
+- Email or chat alerts.
+- Threat intelligence feeds for the IP blacklist.
+- Mapping incidents to MITRE ATT&CK techniques.

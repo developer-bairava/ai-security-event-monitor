@@ -130,10 +130,15 @@
             <li class="page-item disabled"><span class="page-link">&laquo; Prev</span></li>
           {% endif %}
 
-          {% for p in range(1, [pagination.pages + 1, 8]|min) %}
-            <li class="page-item {% if p == pagination.page %}active{% endif %}">
-              <a class="page-link" href="{{ url_for('alerts.alerts_view', page=p, severity=selected_severity, unread_only=unread_only, search=search) }}">{{ p }}</a>
-            </li>
+          {# Shows e.g. 1 ... 5 6 [7] 8 9 ... 20 so every page can be reached #}
+          {% for p in pagination.iter_pages(left_edge=1, left_current=2, right_current=3, right_edge=1) %}
+            {% if p %}
+              <li class="page-item {% if p == pagination.page %}active{% endif %}">
+                <a class="page-link" href="{{ url_for('alerts.alerts_view', page=p, severity=selected_severity, unread_only=unread_only, search=search) }}">{{ p }}</a>
+              </li>
+            {% else %}
+              <li class="page-item disabled"><span class="page-link">&hellip;</span></li>
+            {% endif %}
           {% endfor %}
 
           {% if pagination.has_next %}

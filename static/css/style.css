@@ -105,6 +105,10 @@ a:hover {
 .text-soc-main { color: var(--text-main) !important; }
 .text-soc-muted { color: var(--text-muted) !important; }
 .text-soc-dim { color: var(--text-dim) !important; }
+/* Bootstrap's .text-muted is dark grey, which cannot be read on the dark theme.
+   Use this theme's colours instead (readable in dark and light mode). */
+.text-muted { color: var(--text-muted) !important; }
+.text-dim { color: var(--text-dim) !important; }
 .bg-soc-card { background-color: var(--bg-card) !important; }
 .bg-soc-subtle { background-color: var(--bg-subtle) !important; color: var(--text-main) !important; }
 .border-soc { border-color: var(--border-color) !important; }

@@ -101,9 +101,12 @@
       });
     }
 
-    // C. Live unread alert count polling (every 30s)
-    refreshUnreadBadge();
-    setInterval(refreshUnreadBadge, 30000);
+    // C. Live unread alert count polling (every 30s).
+    // Only on pages that show the badge (not on the login page, where it would get 401).
+    if (document.getElementById("nav-unread-badge")) {
+      refreshUnreadBadge();
+      setInterval(refreshUnreadBadge, 30000);
+    }
   });
 
   // Helper to fetch live unread count

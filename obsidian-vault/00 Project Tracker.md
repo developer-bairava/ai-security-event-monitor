@@ -5,7 +5,7 @@
 **Last updated:** 2026-12-28
 
 ## Overall progress
-`████████░░` **77%** (71/92 tasks)
+`█████████░` **89%** (82/92 tasks)
 
 ## Sprints
 | # | Sprint | Tasks done | Progress | Status |
@@ -16,7 +16,7 @@
 | 3 | [[Sprint 3 - Detection and Alerts/_Sprint 3 - Detection and Alerts\|Sprint 3 - Detection and Alerts]] | 8/8 | `██████████` 100% | Done |
 | 4 | [[Sprint 4 - AI Anomaly Detection (Stage 2)/_Sprint 4 - AI Anomaly Detection (Stage 2)\|Sprint 4 - AI Anomaly Detection (Stage 2)]] | 9/9 | `██████████` 100% | Done |
 | 4.5 | [[Sprint 4.5 - AI Explanations with Groq (Stage 2)/_Sprint 4.5 - AI Explanations with Groq (Stage 2)\|Sprint 4.5 - AI Explanations with Groq (Stage 2)]] | 12/12 | `██████████` 100% | Done |
-| 5 | [[Sprint 5 - Dashboard, Offline and Polish/_Sprint 5 - Dashboard, Offline and Polish\|Sprint 5 - Dashboard, Offline and Polish]] | 0/11 | `░░░░░░░░░░` 0% | Not started |
+| 5 | [[Sprint 5 - Dashboard, Offline and Polish/_Sprint 5 - Dashboard, Offline and Polish\|Sprint 5 - Dashboard, Offline and Polish]] | 11/11 | `██████████` 100% | Done |
 | 6 | [[Sprint 6 - Report and Viva/_Sprint 6 - Report and Viva\|Sprint 6 - Report and Viva]] | 0/10 | `░░░░░░░░░░` 0% | Not started |
 
 ## Stages (from my project overview)
@@ -30,6 +30,7 @@
 3. Change **Last updated**.
 
 ## Links
-- Architecture diagram: `docs/architecture.eraser`
+- Architecture diagram (final): `docs/architecture.eraser`; conversion plan: `docs/conversion-map.eraser`
+- Screenshots: `docs/screenshots/`
 - Project brief: `~/Downloads/project-brief.md`
 - GitHub (private): https://github.com/developer-bairava/ai-security-event-monitor

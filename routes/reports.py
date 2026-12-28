@@ -72,6 +72,7 @@ def generate_report():
         generated_by=uname,
     )
     db.session.add(report_record)
+    db.session.flush()  # gives report_record its id now, so the audit entry can point to it
 
     audit = AuditLog(
         user_id=uid,

@@ -1,6 +1,7 @@
 from datetime import datetime, timezone, timedelta
 from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify, current_app
 from flask_login import current_user
+from sqlalchemy import case
 
 from database.db import db
 from database.models import Incident, IncidentNote, Log, AuditLog
@@ -34,7 +35,15 @@ def incidents_view():
     if sort_by == "first_detected":
         query = query.order_by(Incident.first_detected.desc())
     elif sort_by == "severity":
-        query = query.order_by(Incident.id.desc())
+        # Most serious first: CRITICAL, HIGH, MEDIUM, LOW, then newest first
+        severity_rank = case(
+            (Incident.severity == "CRITICAL", 4),
+            (Incident.severity == "HIGH", 3),
+            (Incident.severity == "MEDIUM", 2),
+            (Incident.severity == "LOW", 1),
+            else_=0,
+        )
+        query = query.order_by(severity_rank.desc(), Incident.last_detected.desc())
     else:
         query = query.order_by(Incident.last_detected.desc())
 
