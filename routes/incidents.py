@@ -4,11 +4,40 @@ from flask_login import current_user
 from sqlalchemy import case
 
 from database.db import db
-from database.models import Incident, IncidentNote, Log, AuditLog
+from database.models import Incident, IncidentNote, Log, AuditLog, User
 from modules.severity import SeverityClassifier
+from modules.assignment import ACTIVE_STATUSES, assign_incident, position_for, team_members
 from modules.ai_explainer import AI_AUTHOR_NAME, AI_NOTE_LABEL, AIExplanationError, explain_incident
 
 incidents_bp = Blueprint("incidents", __name__)
+
+
+def visible_incidents():
+    """Incidents the logged-in user may see: the admin sees all, a team member only their own."""
+    if current_user.is_admin:
+        return Incident.query
+    return Incident.query.filter(Incident.assigned_to_id == current_user.id)
+
+
+def get_visible_incident_or_404(incident_id):
+    """Open one incident, or show 'not found' if it belongs to someone else."""
+    return visible_incidents().filter(Incident.id == incident_id).first_or_404()
+
+
+@incidents_bp.route("/my-work")
+def my_work():
+    """A team member's home page: counts and open incidents assigned to them."""
+    mine = Incident.query.filter(Incident.assigned_to_id == current_user.id)
+    counts = {
+        status: mine.filter(Incident.status == status).count()
+        for status in ["Open", "Investigating", "Resolved", "False Positive"]
+    }
+    open_incidents = (
+        mine.filter(Incident.status.in_(ACTIVE_STATUSES))
+        .order_by(Incident.last_detected.desc())
+        .all()
+    )
+    return render_template("my_work.html", counts=counts, open_incidents=open_incidents)
 
 
 @incidents_bp.route("/incidents")
@@ -18,9 +47,14 @@ def incidents_view():
     severity = request.args.get("severity", "").strip()
     search = request.args.get("search", "").strip()
     sort_by = request.args.get("sort_by", "last_detected")
+    assigned = request.args.get("assigned", "").strip()   # admin filter: "" all, "none", or a user id
 
-    query = Incident.query
+    query = visible_incidents()
 
+    if current_user.is_admin and assigned == "none":
+        query = query.filter(Incident.assigned_to_id.is_(None))
+    elif current_user.is_admin and assigned.isdigit():
+        query = query.filter(Incident.assigned_to_id == int(assigned))
     if status:
         query = query.filter_by(status=status)
     if severity:
@@ -57,6 +91,8 @@ def incidents_view():
         selected_severity=severity,
         search=search,
         sort_by=sort_by,
+        assigned=assigned,
+        team=team_members() if current_user.is_admin else [],
     )
 
 
@@ -85,7 +121,7 @@ def get_incident_logs(incident, limit=100):
 
 @incidents_bp.route("/incidents/<int:incident_id>")
 def incident_detail(incident_id):
-    incident = db.get_or_404(Incident, incident_id)
+    incident = get_visible_incident_or_404(incident_id)
     associated_logs = get_incident_logs(incident)
     notes = incident.notes.all()
 
@@ -96,12 +132,38 @@ def incident_detail(incident_id):
         notes=notes,
         ai_enabled=current_app.config.get("AI_EXPLAIN_ENABLED", False),
         ai_author=AI_AUTHOR_NAME,
+        team=team_members() if current_user.is_admin else [],
+        suggested_position=position_for(incident.incident_type),
     )
+
+
+@incidents_bp.route("/incidents/<int:incident_id>/reassign", methods=["POST"])
+def reassign(incident_id):
+    """Admin only (checked in app.py): give the incident to another team member."""
+    incident = db.get_or_404(Incident, incident_id)
+    user_id = request.form.get("user_id", "").strip()
+
+    new_owner = None
+    if user_id:
+        new_owner = db.session.get(User, int(user_id)) if user_id.isdigit() else None
+        if new_owner is None or new_owner.is_admin or not new_owner.is_active:
+            flash("Please choose an active team member.", "danger")
+            return redirect(url_for("incidents.incident_detail", incident_id=incident_id))
+
+    if new_owner and new_owner.id == incident.assigned_to_id:
+        flash("The incident is already assigned to that person.", "info")
+        return redirect(url_for("incidents.incident_detail", incident_id=incident_id))
+
+    assign_incident(incident, new_owner, by_username=current_user.username)
+    db.session.commit()
+    who = f"{new_owner.username} ({new_owner.role})" if new_owner else "nobody (Unassigned)"
+    flash(f"Incident #{incident.id} is now assigned to {who}.", "success")
+    return redirect(url_for("incidents.incident_detail", incident_id=incident_id))
 
 
 @incidents_bp.route("/incidents/<int:incident_id>/status", methods=["POST"])
 def update_status(incident_id):
-    incident = db.get_or_404(Incident, incident_id)
+    incident = get_visible_incident_or_404(incident_id)
     new_status = request.form.get("status", "").strip()
 
     valid_statuses = ["Open", "Investigating", "Resolved", "False Positive"]
@@ -133,7 +195,7 @@ def update_status(incident_id):
 
 @incidents_bp.route("/incidents/<int:incident_id>/notes", methods=["POST"])
 def add_note(incident_id):
-    incident = db.get_or_404(Incident, incident_id)
+    incident = get_visible_incident_or_404(incident_id)
     note_text = request.form.get("note", "").strip()
 
     if not note_text:
@@ -168,7 +230,7 @@ def add_note(incident_id):
 @incidents_bp.route("/incidents/<int:incident_id>/explain", methods=["POST"])
 def explain_with_ai(incident_id):
     """Ask the AI to explain this incident and save the answer as a note."""
-    incident = db.get_or_404(Incident, incident_id)
+    incident = get_visible_incident_or_404(incident_id)
 
     # Oldest first, so the AI reads the events in order.
     # All of them are used to find usernames to hide; only the first 10 are sent.

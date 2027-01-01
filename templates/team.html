@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+
+{% block title %}Team & Assignment{% endblock %}
+{% block page_title %}Response Team & Incident Assignment{% endblock %}
+
+{% block content %}
+{% if missing_positions %}
+  <div class="alert alert-warning small" id="missing-positions">
+    <i class="bi bi-exclamation-triangle me-1"></i>
+    No active team member for: <b>{{ missing_positions|join(', ') }}</b>.
+    Detections for these positions will stay <b>Unassigned</b> until you add someone.
+  </div>
+{% endif %}
+
+<div class="row g-4">
+  <!-- Team members -->
+  <div class="col-lg-7">
+    <div class="card card-soc">
+      <div class="card-header">
+        <div class="d-flex align-items-center gap-2">
+          <i class="bi bi-people text-primary"></i>
+          <span>Team Members ({{ users|length }})</span>
+        </div>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-soc mb-0" id="team-table">
+          <thead>
+            <tr>
+              <th>Username</th>
+              <th>Position</th>
+              <th>Open Incidents</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for u in users %}
+              <tr>
+                <td class="fw-semibold text-soc-main">{{ u.username }}</td>
+                <td class="text-soc-muted">
+                  {% if u.is_admin %}<i class="bi bi-shield-lock text-warning me-1"></i>{% endif %}{{ u.role }}
+                </td>
+                <td>
+                  {% if u.is_admin %}
+                    <span class="text-dim small">manages, no incidents</span>
+                  {% else %}
+                    <a href="{{ url_for('incidents.incidents_view', assigned=u.id) }}" class="badge bg-soc-subtle border-soc text-soc-main text-decoration-none">{{ workload.get(u.id, 0) }}</a>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if u.is_active %}
+                    <span class="badge bg-success bg-opacity-25 text-success border border-success">Active</span>
+                  {% else %}
+                    <span class="badge bg-secondary">Inactive</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if u.id != current_user.id %}
+                    <form method="POST" action="{{ url_for('team.toggle_user', user_id=u.id) }}">
+                      <button type="submit" class="btn btn-soc-outline btn-sm py-0 px-2">
+                        {{ 'Deactivate' if u.is_active else 'Activate' }}
+                      </button>
+                    </form>
+                  {% else %}
+                    <span class="text-dim small">you</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Who handles what -->
+    <div class="card card-soc mt-4">
+      <div class="card-header">
+        <div class="d-flex align-items-center gap-2">
+          <i class="bi bi-diagram-3 text-info"></i>
+          <span>Assignment Rules: Who Handles Each Detection</span>
+        </div>
+      </div>
+      <div class="card-body">
+        <p class="text-soc-muted small">
+          A new incident goes to the least busy active team member with the chosen position.
+          If nobody has that position, it stays Unassigned and you can assign it on the incident page.
+        </p>
+        <form method="POST" action="{{ url_for('team.save_rules') }}" id="rules-form">
+          <table class="table table-soc">
+            <thead>
+              <tr><th>Detection Type</th><th>Responsible Position</th></tr>
+            </thead>
+            <tbody>
+              {% for itype, position in rule_rows %}
+                <tr>
+                  <td class="text-soc-main">{{ itype.replace('_', ' ') }}</td>
+                  <td>
+                    <select class="form-select form-select-sm" name="rule_{{ itype }}" aria-label="Position for {{ itype }}">
+                      {% for p in positions %}
+                        <option value="{{ p }}" {% if p == position %}selected{% endif %}>{{ p }}</option>
+                      {% endfor %}
+                    </select>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          <button type="submit" class="btn btn-primary btn-sm">
+            <i class="bi bi-save me-1"></i> Save Rules
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add member + bulk assign -->
+  <div class="col-lg-5">
+    <div class="card card-soc">
+      <div class="card-header">
+        <div class="d-flex align-items-center gap-2">
+          <i class="bi bi-person-plus text-success"></i>
+          <span>Add Team Member</span>
+        </div>
+      </div>
+      <div class="card-body">
+        <form method="POST" action="{{ url_for('team.create_user') }}" id="create-user-form">
+          <div class="mb-3">
+            <label for="new_username" class="form-label text-muted small fw-semibold">Username</label>
+            <input type="text" class="form-control" id="new_username" name="username" required maxlength="64" autocomplete="off">
+          </div>
+          <div class="mb-3">
+            <label for="new_position" class="form-label text-muted small fw-semibold">Position</label>
+            <select class="form-select" id="new_position" name="position" required>
+              <option value="" disabled selected>Choose a position</option>
+              {% for p in positions %}
+                <option value="{{ p }}">{{ p }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label for="new_password" class="form-label text-muted small fw-semibold">Password</label>
+            <input type="password" class="form-control" id="new_password" name="password" required minlength="8" autocomplete="new-password">
+            <div class="text-dim small mt-1">At least 8 characters. Give it to the person privately; they can change it in Settings.</div>
+          </div>
+          <button type="submit" class="btn btn-primary w-100">
+            <i class="bi bi-person-plus me-1"></i> Create Account
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <div class="card card-soc mt-4">
+      <div class="card-header">
+        <div class="d-flex align-items-center gap-2">
+          <i class="bi bi-arrow-left-right text-warning"></i>
+          <span>Assign Old Incidents</span>
+        </div>
+      </div>
+      <div class="card-body">
+        <p class="text-soc-muted small">
+          Incidents found before the team existed are Unassigned. This hands every open one to the right person using the rules.
+        </p>
+        <form method="POST" action="{{ url_for('team.assign_all_unassigned') }}">
+          <button type="submit" class="btn btn-soc-outline w-100">
+            <i class="bi bi-lightning me-1"></i> Assign All Unassigned Incidents Now
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

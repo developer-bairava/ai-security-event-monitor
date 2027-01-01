@@ -2,6 +2,7 @@ from datetime import datetime, timezone, timedelta
 from database.db import db
 from database.models import Incident, Alert, AuditLog
 from modules.severity import SeverityClassifier
+from modules.assignment import assign_incident, pick_assignee
 
 
 class AlertManager:
@@ -67,6 +68,12 @@ class AlertManager:
                 if SeverityClassifier.get_weight(sev) > SeverityClassifier.get_weight(existing_incident.severity):
                     existing_incident.severity = sev
                     existing_incident.description = desc
+                # An incident keeps its owner; one that nobody owns yet (e.g. found before
+                # the team existed) is handed to the right person now that the attack is back.
+                if existing_incident.assigned_to_id is None:
+                    assignee = pick_assignee(itype)
+                    if assignee:
+                        assign_incident(existing_incident, assignee)
                 continue
 
             # Create new Incident
@@ -82,6 +89,9 @@ class AlertManager:
                 last_detected=last_time,
                 status="Open",
             )
+            # Hand it to the least busy team member with the right position (None = Unassigned)
+            assignee = pick_assignee(itype)
+            new_incident.assigned_to_id = assignee.id if assignee else None
             db.session.add(new_incident)
             db.session.flush()  # Generate new_incident.id
 
@@ -95,6 +105,7 @@ class AlertManager:
                 detection_method=method,
                 source_ip=ip,
                 is_read=False,
+                user_id=assignee.id if assignee else None,
             )
             db.session.add(new_alert)
 
@@ -104,7 +115,8 @@ class AlertManager:
                 action="SECURITY_ALERT_GENERATED",
                 entity_type="Incident",
                 entity_id=new_incident.id,
-                details=f"Generated {sev} incident for {ip} [{itype}]",
+                details=f"Generated {sev} incident for {ip} [{itype}], "
+                        f"assigned to {assignee.username + ' (' + assignee.role + ')' if assignee else 'nobody (Unassigned)'}",
             )
             db.session.add(audit)
 
@@ -114,14 +126,35 @@ class AlertManager:
         return created_incidents
 
     @staticmethod
-    def get_unread_count():
-        """Returns the number of unread alerts."""
-        return Alert.query.filter_by(is_read=False).count()
+    def alerts_for(user):
+        """Alerts a user should see: team members see only their own; the admin sees all."""
+        if user is None or getattr(user, "is_admin", False):
+            return Alert.query
+        return Alert.query.filter(Alert.user_id == user.id)
 
     @staticmethod
-    def mark_alert_read(alert_id):
-        """Marks a specific alert as read."""
-        alert = db.session.get(Alert, alert_id)
+    def alerts_owned_by(user):
+        """Alerts a user is responsible for: a team member's own, or for the admin the unassigned ones.
+
+        Used for the bell and for "mark as read", so the admin never clears a team member's alerts.
+        """
+        if user is not None and not getattr(user, "is_admin", False):
+            return Alert.query.filter(Alert.user_id == user.id)
+        return Alert.query.filter(Alert.user_id.is_(None))
+
+    @staticmethod
+    def get_unread_count(user=None):
+        """Number for the alert bell.
+
+        Team member: their own unread alerts.
+        Admin: unread alerts nobody owns yet (they need the admin to assign them).
+        """
+        return AlertManager.alerts_owned_by(user).filter(Alert.is_read.is_(False)).count()
+
+    @staticmethod
+    def mark_alert_read(alert_id, user=None):
+        """Marks one alert as read (only an alert the user is responsible for)."""
+        alert = AlertManager.alerts_owned_by(user).filter(Alert.id == alert_id).first()
         if alert:
             alert.is_read = True
             db.session.commit()
@@ -129,8 +162,9 @@ class AlertManager:
         return False
 
     @staticmethod
-    def mark_all_alerts_read():
-        """Marks all unread alerts as read."""
-        Alert.query.filter_by(is_read=False).update({"is_read": True})
+    def mark_all_alerts_read(user=None):
+        """Marks all unread alerts the user is responsible for as read."""
+        AlertManager.alerts_owned_by(user).filter(Alert.is_read.is_(False)).update(
+            {"is_read": True}, synchronize_session=False)
         db.session.commit()
         return True

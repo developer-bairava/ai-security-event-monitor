@@ -6,7 +6,7 @@
 {% block content %}
 <div class="mb-3">
   <a href="{{ url_for('incidents.incidents_view') }}" class="btn btn-soc-outline btn-sm">
-    <i class="bi bi-arrow-left me-1"></i> Back to Incident History
+    <i class="bi bi-arrow-left me-1"></i> Back to {{ 'Incident History' if current_user.is_admin else 'My Incidents' }}
   </a>
 </div>
 
@@ -55,7 +55,38 @@
             <span>Current Status:</span>
             <span class="badge badge-{{ incident.status.lower().replace(' ', '') }}">{{ incident.status }}</span>
           </div>
+          <div class="list-group-item bg-transparent border-soc text-soc-muted d-flex justify-content-between px-0" id="assigned-to">
+            <span>Responsible Person:</span>
+            {% if incident.assigned_to %}
+              <span class="text-soc-main fw-semibold"><i class="bi bi-person-check text-success me-1"></i>{{ incident.assigned_to.username }} <span class="text-soc-muted fw-normal">({{ incident.assigned_to.role }})</span></span>
+            {% else %}
+              <span class="badge bg-warning bg-opacity-25 text-warning border border-warning"><i class="bi bi-person-exclamation me-1"></i>Unassigned</span>
+            {% endif %}
+          </div>
         </div>
+
+        {% if current_user.is_admin %}
+        <!-- Reassign (admin only) -->
+        <hr class="border-secondary my-4">
+        <form method="POST" action="{{ url_for('incidents.reassign', incident_id=incident.id) }}" id="reassign-form">
+          <label class="form-label text-muted small fw-semibold">Assign to a Team Member</label>
+          <div class="input-group">
+            <select class="form-select" name="user_id">
+              <option value="">Unassigned</option>
+              {% for member in team %}
+                <option value="{{ member.id }}" {% if member.id == incident.assigned_to_id %}selected{% endif %}>
+                  {{ member.username }} ({{ member.role }}){% if member.role == suggested_position %} - suggested{% endif %}
+                </option>
+              {% endfor %}
+            </select>
+            <button type="submit" class="btn btn-soc-outline">Assign</button>
+          </div>
+          <div class="text-dim small mt-1">
+            Rule for {{ incident.incident_type.replace('_', ' ') }}: {{ suggested_position or 'no rule' }}.
+            {% if not team %}No team members yet - create them on the <a href="{{ url_for('team.team_view') }}">Team &amp; Assignment</a> page.{% endif %}
+          </div>
+        </form>
+        {% endif %}
 
         <!-- Status Change Form -->
         <hr class="border-secondary my-4">

@@ -8,6 +8,10 @@ def get_utc_now():
     return datetime.now(timezone.utc)
 
 
+# The admin's role. Every other role is a team position (see modules/assignment.py).
+ADMIN_ROLE = "Administrator"
+
+
 class User(UserMixin, db.Model):
     __tablename__ = "users"
 
@@ -17,6 +21,11 @@ class User(UserMixin, db.Model):
     role = db.Column(db.String(32), default="Administrator", nullable=False)
     created_at = db.Column(db.DateTime, default=get_utc_now)
     is_active = db.Column(db.Boolean, default=True)
+
+    @property
+    def is_admin(self):
+        """True for the administrator; False for team members (SOC Analyst, System Administrator...)."""
+        return self.role == ADMIN_ROLE
 
     def set_password(self, password):
         self.password_hash = generate_password_hash(password)
@@ -115,10 +124,13 @@ class Incident(db.Model):
     first_detected = db.Column(db.DateTime, nullable=False)
     last_detected = db.Column(db.DateTime, nullable=False)
     status = db.Column(db.String(32), default="Open", nullable=False, index=True)  # Open, Investigating, Resolved, False Positive
+    # Team member responsible for this incident (None = Unassigned)
+    assigned_to_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
     created_at = db.Column(db.DateTime, default=get_utc_now)
     updated_at = db.Column(db.DateTime, default=get_utc_now, onupdate=get_utc_now)
 
     # Relationships
+    assigned_to = db.relationship("User", foreign_keys=[assigned_to_id])
     alerts = db.relationship("Alert", backref="incident", cascade="all, delete-orphan", lazy="dynamic")
     notes = db.relationship("IncidentNote", backref="incident", cascade="all, delete-orphan", lazy="dynamic", order_by="IncidentNote.created_at.desc()")
 
@@ -135,6 +147,7 @@ class Incident(db.Model):
             "first_detected": self.first_detected.isoformat() if self.first_detected else None,
             "last_detected": self.last_detected.isoformat() if self.last_detected else None,
             "status": self.status,
+            "assigned_to": self.assigned_to.username if self.assigned_to else None,
             "created_at": self.created_at.isoformat() if self.created_at else None,
             "updated_at": self.updated_at.isoformat() if self.updated_at else None,
             "notes_count": self.notes.count(),
@@ -152,6 +165,8 @@ class Alert(db.Model):
     detection_method = db.Column(db.String(64), default="RULE_BASED")
     source_ip = db.Column(db.String(64), nullable=True, index=True)
     is_read = db.Column(db.Boolean, default=False, index=True)
+    # Team member this alert is for (None = nobody has the position yet, so the admin must assign it)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
     created_at = db.Column(db.DateTime, default=get_utc_now)
 
     def to_dict(self):
@@ -164,8 +179,21 @@ class Alert(db.Model):
             "detection_method": self.detection_method,
             "source_ip": self.source_ip,
             "is_read": self.is_read,
+            "user_id": self.user_id,
             "created_at": self.created_at.isoformat() if self.created_at else None,
         }
+
+
+class AssignmentRule(db.Model):
+    """Which team position handles each detection type, e.g. BRUTE_FORCE -> System Administrator."""
+    __tablename__ = "assignment_rules"
+
+    id = db.Column(db.Integer, primary_key=True)
+    incident_type = db.Column(db.String(64), unique=True, nullable=False)
+    position = db.Column(db.String(64), nullable=False)
+
+    def to_dict(self):
+        return {"id": self.id, "incident_type": self.incident_type, "position": self.position}
 
 
 class BlockedIP(db.Model):

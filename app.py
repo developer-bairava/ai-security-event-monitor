@@ -1,14 +1,15 @@
 import os
 from datetime import datetime, timezone
 from pathlib import Path
-from flask import Flask, render_template, request, jsonify
+from flask import Flask, render_template, request, jsonify, flash, redirect, url_for
 from flask_login import LoginManager, current_user
 
 from config import config_by_name
-from database.db import db
-from database.models import User, Alert
+from database.db import db, ensure_schema
+from database.models import User
 from database.seed import seed_database
 from modules.severity import SEVERITY_COLORS
+from modules.alert_manager import AlertManager
 
 
 def create_app(config_name="default"):
@@ -40,15 +41,37 @@ def create_app(config_name="default"):
     # Pages that can be opened without logging in
     PUBLIC_ENDPOINTS = {"auth.login", "static"}
 
+    # Pages only the admin may open. Team members (SOC Analyst, System Administrator...)
+    # only respond to their own incidents: My Work, My incidents, My alerts, own password.
+    ADMIN_ONLY_BLUEPRINTS = {"dashboard", "logs", "ip_mgmt", "reports", "team"}
+    ADMIN_ONLY_ENDPOINTS = {
+        "settings.detection_rules_view",
+        "settings.update_rule",
+        "settings.retrain_model",
+        "settings.load_sample_data",
+        "incidents.reassign",
+    }
+
     @app.before_request
     def require_login():
-        """Runs before every request. If the user is not logged in, stop them here."""
-        if current_user.is_authenticated or request.endpoint in PUBLIC_ENDPOINTS:
+        """Runs before every request: must be logged in, and admin pages are admin only."""
+        if request.endpoint in PUBLIC_ENDPOINTS:
             return None
-        # API calls (used by the dashboard charts) get a JSON error instead of a page
-        if request.path.startswith("/api/"):
-            return jsonify({"error": "Login required"}), 401
-        return login_manager.unauthorized()   # redirects to the login page
+        if not current_user.is_authenticated:
+            # API calls (used by the dashboard charts) get a JSON error instead of a page
+            if request.path.startswith("/api/"):
+                return jsonify({"error": "Login required"}), 401
+            return login_manager.unauthorized()   # redirects to the login page
+
+        blueprint = (request.endpoint or "").split(".")[0]
+        admin_page = blueprint in ADMIN_ONLY_BLUEPRINTS or request.endpoint in ADMIN_ONLY_ENDPOINTS
+        if admin_page and not current_user.is_admin:
+            if request.path.startswith("/api/"):
+                return jsonify({"error": "Admins only"}), 403
+            if blueprint != "dashboard":   # the dashboard just sends team members to My Work
+                flash("That page is for the administrator only.", "warning")
+            return redirect(url_for("incidents.my_work"))
+        return None
 
     # Register Blueprints
     from routes import (
@@ -60,6 +83,7 @@ def create_app(config_name="default"):
         ip_mgmt_bp,
         reports_bp,
         settings_bp,
+        team_bp,
     )
 
     app.register_blueprint(auth_bp)
@@ -70,13 +94,15 @@ def create_app(config_name="default"):
     app.register_blueprint(ip_mgmt_bp)
     app.register_blueprint(reports_bp)
     app.register_blueprint(settings_bp)
+    app.register_blueprint(team_bp)
 
     # Context processors for global template variables
     @app.context_processor
     def inject_global_vars():
         unread_count = 0
         try:
-            unread_count = Alert.query.filter_by(is_read=False).count()
+            if current_user.is_authenticated:
+                unread_count = AlertManager.get_unread_count(current_user)
         except Exception:
             unread_count = 0
 
@@ -102,6 +128,7 @@ def create_app(config_name="default"):
     with app.app_context():
         if not app.config.get("TESTING"):
             db.create_all()
+            ensure_schema()   # add new columns to an older database
             seed_database()
 
     return app

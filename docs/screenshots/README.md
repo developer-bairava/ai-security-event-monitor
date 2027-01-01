@@ -14,3 +14,5 @@ Taken on 2026-12-28 at 1440x900 with the demo data (`scripts/load_sample_data.py
 | `detection-rules.png` | Detection rules |
 | `reports.png` | Reports |
 | `settings.png` | Settings |
+| `team.png` | Team & Assignment page: team members, open incidents per person, assignment rules (taken 2027-01-01) |
+| `my-work.png` | "My Work" page of a Web Server Administrator after uploading `attack_demo.log` (taken 2027-01-01) |

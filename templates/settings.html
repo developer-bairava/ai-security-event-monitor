@@ -5,7 +5,8 @@
 
 {% block content %}
 <div class="row g-4">
-  <!-- System Architecture Stats -->
+  {% if current_user.is_admin %}
+  <!-- System Architecture Stats (admin only) -->
   <div class="col-lg-6">
     <div class="card card-soc">
       <div class="card-header">
@@ -59,6 +60,8 @@
       </div>
     </div>
   </div>
+
+  {% endif %}
 
   <!-- Security Credentials Management -->
   <div class="col-lg-6">

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 
 {% block title %}Security Alerts{% endblock %}
-{% block page_title %}Security Alerts Console{% endblock %}
+{% block page_title %}{% if current_user.is_admin %}Security Alerts Console{% else %}My Alerts{% endif %}{% endblock %}
 
 {% block content %}
 <!-- Filtering & Actions Bar -->
@@ -33,7 +33,7 @@
 
       <form method="POST" action="{{ url_for('alerts.mark_all_read') }}">
         <button type="submit" class="btn btn-soc-outline btn-sm">
-          <i class="bi bi-check2-all me-1"></i> Mark All as Read
+          <i class="bi bi-check2-all me-1"></i> {{ 'Mark Unassigned as Read' if current_user.is_admin else 'Mark All as Read' }}
         </button>
       </form>
     </div>
@@ -58,6 +58,7 @@
           <th>Alert Title</th>
           <th>Source IP</th>
           <th>Detection Method</th>
+          {% if current_user.is_admin %}<th>For</th>{% endif %}
           <th>Generated At</th>
           <th>Action</th>
         </tr>
@@ -86,6 +87,16 @@
               <td>
                 <span class="badge bg-soc-subtle border-soc text-soc-muted">{{ alt.detection_method.replace('_', ' ') }}</span>
               </td>
+              {% if current_user.is_admin %}
+              <td class="small">
+                {% if alt.incident and alt.incident.assigned_to %}
+                  <span class="text-soc-main">{{ alt.incident.assigned_to.username }}</span>
+                  <div class="text-soc-muted">{{ alt.incident.assigned_to.role }}</div>
+                {% else %}
+                  <span class="badge bg-warning bg-opacity-25 text-warning border border-warning">Unassigned</span>
+                {% endif %}
+              </td>
+              {% endif %}
               <td class="small text-muted text-nowrap">
                 {{ alt.created_at.strftime('%Y-%m-%d %H:%M:%S') if alt.created_at else '-' }}
               </td>
@@ -96,7 +107,7 @@
                       <i class="bi bi-box-arrow-up-right"></i> Incident
                     </a>
                   {% endif %}
-                  {% if not alt.is_read %}
+                  {% if not alt.is_read and (alt.user_id == current_user.id or (current_user.is_admin and alt.user_id is none)) %}
                     <button type="button" class="btn btn-outline-success btn-sm py-0 px-2" onclick="markAlertRead({{ alt.id }}, this)" title="Mark read">
                       <i class="bi bi-check"></i>
                     </button>
@@ -107,7 +118,7 @@
           {% endfor %}
         {% else %}
           <tr>
-            <td colspan="7" class="text-center py-5 text-muted">
+            <td colspan="{{ 8 if current_user.is_admin else 7 }}" class="text-center py-5 text-muted">
               <i class="bi bi-shield-check text-success fs-2 d-block mb-2"></i>
               No alerts matching the selected filter criteria.
             </td>

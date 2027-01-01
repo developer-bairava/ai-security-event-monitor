@@ -12,6 +12,11 @@ def is_safe_next_url(target):
     return bool(target) and target.startswith("/") and not target.startswith("//")
 
 
+def home_url(user):
+    """Admin starts on the SOC dashboard; team members start on their own work list."""
+    return url_for("dashboard.dashboard_view") if user.is_admin else url_for("incidents.my_work")
+
+
 def write_audit(action, username, user_id=None, details=None):
     """Save a login/logout event in the audit log table."""
     db.session.add(AuditLog(
@@ -29,7 +34,7 @@ def write_audit(action, username, user_id=None, details=None):
 def login():
     """Show the login form (GET) or check the username and password (POST)."""
     if current_user.is_authenticated:
-        return redirect(url_for("dashboard.dashboard_view"))
+        return redirect(home_url(current_user))
 
     if request.method == "POST":
         username = request.form.get("username", "").strip()
@@ -44,7 +49,7 @@ def login():
             next_url = request.args.get("next")
             if is_safe_next_url(next_url):
                 return redirect(next_url)
-            return redirect(url_for("dashboard.dashboard_view"))
+            return redirect(home_url(user))
 
         # Same message for "wrong username" and "wrong password",
         # so an attacker cannot learn which usernames exist.

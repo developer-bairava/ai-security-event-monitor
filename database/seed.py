@@ -2,6 +2,7 @@ import os
 import secrets
 from database.db import db
 from database.models import User, DetectionRule, BlockedIP, AuditLog
+from modules.assignment import seed_assignment_rules
 
 
 def seed_database():
@@ -114,5 +115,7 @@ def seed_database():
             )
             db.session.add(blocked)
 
-    # 4. Audit Log
+    # 4. Who handles each detection type (incident assignment)
+    seed_assignment_rules()
+
     db.session.commit()

@@ -14,7 +14,7 @@ def alerts_view():
     unread_only = request.args.get("unread_only", "").strip()
     search = request.args.get("search", "").strip()
 
-    query = Alert.query
+    query = AlertManager.alerts_for(current_user)   # team members: only their own alerts
 
     if severity:
         query = query.filter_by(severity=severity.upper())
@@ -41,18 +41,18 @@ def alerts_view():
 
 @alerts_bp.route("/api/alerts/unread-count")
 def api_unread_count():
-    count = AlertManager.get_unread_count()
+    count = AlertManager.get_unread_count(current_user)
     return jsonify({"unread_count": count})
 
 
 @alerts_bp.route("/api/alerts/<int:alert_id>/read", methods=["POST"])
 def mark_read(alert_id):
-    success = AlertManager.mark_alert_read(alert_id)
+    success = AlertManager.mark_alert_read(alert_id, current_user)
     return jsonify({"success": success})
 
 
 @alerts_bp.route("/api/alerts/mark-all-read", methods=["POST"])
 def mark_all_read():
-    AlertManager.mark_all_alerts_read()
+    AlertManager.mark_all_alerts_read(current_user)
     flash("All security alerts marked as read.", "success")
     return redirect(url_for("alerts.alerts_view"))

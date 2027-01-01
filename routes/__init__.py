@@ -6,6 +6,7 @@ from routes.alerts import alerts_bp
 from routes.ip_management import ip_mgmt_bp
 from routes.reports import reports_bp
 from routes.settings import settings_bp
+from routes.team import team_bp
 
 __all__ = [
     "auth_bp",
@@ -16,4 +17,5 @@ __all__ = [
     "ip_mgmt_bp",
     "reports_bp",
     "settings_bp",
+    "team_bp",
 ]

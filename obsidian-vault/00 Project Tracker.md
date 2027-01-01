@@ -2,10 +2,10 @@
 
 **Project:** AI-Assisted Security Event Monitoring and Threat Detection System  
 **Base project:** gokulb2637/cyber-threat-monitor (converted, credited)  
-**Last updated:** 2026-12-28
+**Last updated:** 2027-01-01
 
 ## Overall progress
-`█████████░` **89%** (82/92 tasks)
+`█████████░` **90%** (94/104 tasks)
 
 ## Sprints
 | # | Sprint | Tasks done | Progress | Status |
@@ -17,11 +17,12 @@
 | 4 | [[Sprint 4 - AI Anomaly Detection (Stage 2)/_Sprint 4 - AI Anomaly Detection (Stage 2)\|Sprint 4 - AI Anomaly Detection (Stage 2)]] | 9/9 | `██████████` 100% | Done |
 | 4.5 | [[Sprint 4.5 - AI Explanations with Groq (Stage 2)/_Sprint 4.5 - AI Explanations with Groq (Stage 2)\|Sprint 4.5 - AI Explanations with Groq (Stage 2)]] | 12/12 | `██████████` 100% | Done |
 | 5 | [[Sprint 5 - Dashboard, Offline and Polish/_Sprint 5 - Dashboard, Offline and Polish\|Sprint 5 - Dashboard, Offline and Polish]] | 11/11 | `██████████` 100% | Done |
+| 5.5 | [[Sprint 5.5 - Response Team and Incident Assignment/_Sprint 5.5 - Response Team and Incident Assignment\|Sprint 5.5 - Response Team and Incident Assignment]] | 12/12 | `██████████` 100% | Done |
 | 6 | [[Sprint 6 - Report and Viva/_Sprint 6 - Report and Viva\|Sprint 6 - Report and Viva]] | 0/10 | `░░░░░░░░░░` 0% | Not started |
 
 ## Stages (from my project overview)
 - **Stage 1 - Starter (rule-based):** Sprints 0-3 ✅ done
-- **Stage 2 - Enhancement (AI/ML, reports):** Sprint 4 (local Isolation Forest) + Sprint 4.5 (AI explanations via Groq free API, optional) (+ reports already in base project)
+- **Stage 2 - Enhancement (AI/ML, reports):** Sprint 4 (local Isolation Forest) + Sprint 4.5 (AI explanations via Groq free API, optional) + Sprint 5.5 (response team, automatic incident assignment) (+ reports already in base project)
 - **Future scope (not built):** real-time monitoring, email alerts, threat intelligence
 
 ## How to update
@@ -33,4 +34,4 @@
 - Architecture diagram (final): `docs/architecture.eraser`; conversion plan: `docs/conversion-map.eraser`
 - Screenshots: `docs/screenshots/`
 - Project brief: `~/Downloads/project-brief.md`
-- GitHub (private): https://github.com/developer-bairava/ai-security-event-monitor
+- GitHub (public): https://github.com/developer-bairava/ai-security-event-monitor

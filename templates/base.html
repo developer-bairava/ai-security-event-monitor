@@ -36,13 +36,15 @@
   <div id="sidebar-backdrop"></div>
 
   <!-- Left Sidebar Navigation -->
+  {% set is_admin = current_user.is_authenticated and current_user.is_admin %}
   <nav id="sidebar">
-    <a href="{{ url_for('dashboard.dashboard_view') }}" class="brand" title="{{ app_name }}">
+    <a href="{{ url_for('dashboard.dashboard_view') if is_admin else url_for('incidents.my_work') }}" class="brand" title="{{ app_name }}">
       <i class="bi bi-shield-lock-fill"></i>
       <span>{{ app_short_name }}</span>
     </a>
 
     <div class="sidebar-menu">
+    {% if is_admin %}
       <div class="sidebar-heading">Core</div>
       <a href="{{ url_for('dashboard.dashboard_view') }}" class="sidebar-link {% if request.endpoint == 'dashboard.dashboard_view' %}active{% endif %}" title="SOC Overview">
         <i class="bi bi-speedometer2"></i>
@@ -72,6 +74,12 @@
         <span>Incident History</span>
       </a>
 
+      <div class="sidebar-heading mt-2">Response Team</div>
+      <a href="{{ url_for('team.team_view') }}" class="sidebar-link {% if request.endpoint == 'team.team_view' %}active{% endif %}" title="Team & Assignment">
+        <i class="bi bi-people"></i>
+        <span>Team &amp; Assignment</span>
+      </a>
+
       <div class="sidebar-heading mt-2">Intelligence & Policy</div>
       <a href="{{ url_for('ip_mgmt.ip_management_view') }}" class="sidebar-link {% if request.endpoint == 'ip_mgmt.ip_management_view' %}active{% endif %}" title="IP Management">
         <i class="bi bi-slash-circle"></i>
@@ -85,6 +93,24 @@
         <i class="bi bi-sliders"></i>
         <span>Detection Rules</span>
       </a>
+    {% else %}
+      <div class="sidebar-heading">My Response Work</div>
+      <a href="{{ url_for('incidents.my_work') }}" class="sidebar-link {% if request.endpoint == 'incidents.my_work' %}active{% endif %}" title="My Work">
+        <i class="bi bi-person-workspace"></i>
+        <span>My Work</span>
+      </a>
+      <a href="{{ url_for('incidents.incidents_view') }}" class="sidebar-link {% if request.endpoint in ['incidents.incidents_view', 'incidents.incident_detail'] %}active{% endif %}" title="My Incidents">
+        <i class="bi bi-exclamation-triangle"></i>
+        <span>My Incidents</span>
+      </a>
+      <a href="{{ url_for('alerts.alerts_view') }}" class="sidebar-link {% if request.endpoint == 'alerts.alerts_view' %}active{% endif %}" title="My Alerts">
+        <i class="bi bi-bell"></i>
+        <span>My Alerts</span>
+        {% if unread_alerts_count > 0 %}
+          <span class="badge bg-danger rounded-pill ms-auto">{{ unread_alerts_count }}</span>
+        {% endif %}
+      </a>
+    {% endif %}
       <a href="{{ url_for('settings.settings_view') }}" class="sidebar-link {% if request.endpoint == 'settings.settings_view' %}active{% endif %}" title="Settings">
         <i class="bi bi-gear"></i>
         <span>Settings</span>
@@ -150,11 +176,18 @@
                 <i class="bi bi-gear me-2"></i> Settings
               </a>
             </li>
+            {% if is_admin %}
             <li>
               <a class="dropdown-item" href="{{ url_for('settings.detection_rules_view') }}">
                 <i class="bi bi-sliders me-2"></i> Detection Rules
               </a>
             </li>
+            <li>
+              <a class="dropdown-item" href="{{ url_for('team.team_view') }}">
+                <i class="bi bi-people me-2"></i> Team &amp; Assignment
+              </a>
+            </li>
+            {% endif %}
             <li><hr class="dropdown-divider"></li>
             <li>
               <a class="dropdown-item text-danger" href="{{ url_for('auth.logout') }}">
